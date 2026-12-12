@@ -82,7 +82,7 @@ The app, the database and this suite live in three repositories that talk throug
 | `tests/features/7.offline.feature` | no connection → offline screen; connection back + retry → Home (`@offline`, network always restored) | 1 |
 | **Total** | **Home · Game · Points and levels · Offline** | **9** |
 
-Winning, the score breakdown and the level-up screen need a known word; they wait for fixed test data requested from the database repository (`S-001`). The scenario-by-scenario inventory and the coverage matrix live in [`.agents/PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md).
+Winning, the score breakdown and the level-up screen need a known word: the database already serves fixed words to a QA account (`S-001`), and the app's email test login that reaches it ships with its Google sign-in release (R2-01). The scenario-by-scenario inventory and the coverage matrix live in [`.agents/PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md).
 
 ---
 
@@ -157,7 +157,7 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 
 * [x] **Framework:** WebdriverIO + Cucumber + UiAutomator2, APK contract, classifier, real-database check.
 * [x] **R1 coverage, first pass:** Home, Game (hit/miss, loss, hints, resume), Points and levels, Offline.
-* [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — after the database's fixed test data (`S-001`).
+* [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — fixed words ready on the database (`S-001`); waiting for the app's email test login (R2-01).
 * [ ] **Dedicated emulator** with São Paulo time zone and fixed DNS, then a hosted emulator CI job.
 * [ ] **R2 / R3 coverage** as the app ships login, nickname, word of the day, rankings and offline practice.
 

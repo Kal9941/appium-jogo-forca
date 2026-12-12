@@ -1,11 +1,7 @@
 Feature: Game
   A game against the real dev word pool: masked word, category, errors left, keyboard, hints and the end of
-  the game. The word is drawn by the server, so these scenarios assert rules that hold for any word; winning
-  with a known word waits for the fixed test data (S-NNN, ROADMAP P0-03).
+  the game. The word is drawn by the server, so these scenarios assert rules that hold for any word.
 
-  # @wip on every scenario below: new scenarios awaiting the operator's sign-off (agent, 2026-12-12, [R-ONLY]).
-  # Remove on the operator's OK.
-  @wip
   Scenario: 2.1 A new game shows the category, every error left, the hidden word and no hints
     Given the app is open on the home screen
     When the player starts a game
@@ -16,7 +12,6 @@ Feature: Game
     And no hint has been shown yet
     And every key of the keyboard is enabled
 
-  @wip
   Scenario: 2.2 Each guessed letter disables its key and either reveals letters or costs one error
     Given the app is open on the home screen
     And the player starts a game
@@ -24,7 +19,6 @@ Feature: Game
     Then every guessed key is disabled
     And each guess either revealed letters or cost exactly one error
 
-  @wip
   Scenario: 2.3 Running out of errors loses the game and reveals the word with no points
     Given the app is open on the home screen
     And the player starts a game
@@ -35,7 +29,6 @@ Feature: Game
     When the player goes back home from the result screen
     Then the home screen still shows 0 points
 
-  @wip
   Scenario: 2.4 Confirming a hint shows the first hint without spending an error
     Given the app is open on the home screen
     And the player starts a game
@@ -45,7 +38,6 @@ Feature: Game
     Then the first hint is shown as hint 1 of the level's maximum
     And the game still shows every error left
 
-  @wip
   Scenario: 2.5 Cancelling the hint dialog shows no hint
     Given the app is open on the home screen
     And the player starts a game
@@ -54,7 +46,6 @@ Feature: Game
     Then the hint dialog is closed
     And no hint has been shown yet
 
-  @wip
   Scenario: 2.6 Leaving a game and playing again resumes the same game
     Given the app is open on the home screen
     And the player starts a game

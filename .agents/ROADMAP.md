@@ -4,10 +4,10 @@
 
 ## 1. Status
 - **Phase:** setup — framework built (`P0-01`, 2026-12-12; db check green), not yet run on a device: needs the dedicated AVD (`P0-02`) and the first APK in `docs/apk/` (app `scripts/publish-apk.sh`, not created yet). The app's R1 selector inventory exists (app `PROJECT_CONTEXT.md` §10).
-- **9 scenarios** (1.1 · 2.1–2.6 · 3.1 · 7.1) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`: all 9 (mine, new scenarios awaiting the operator's sign-off; each green 2x isolated on 2026-12-12). `@skip`: none.
+- **9 scenarios** (1.1 · 2.1–2.6 · 3.1 · 7.1) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`/`@skip`: none (all 9 signed off by the operator, 2026-12-12).
 - **Device for now (operator, 2026-12-12):** the operator's phone over **USB** (`DEVICE_UDID=<usb-serial>`, app dev already installed, `APK_ALREADY_INSTALLED=1`) until the AVD (`P0-02`) and the first `docs/apk/` APK exist — so no result is recordable in a `T-NNN` yet.
-- **Queues:** `T-NNN` received (§6) none · `Q-NNN` sent (app §7) none · `S-NNN` sent (db §6): `S-001` open (known test words + level-up profile) · findings `A-NNN` (§4) none.
-- **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 `@wip` scenarios + README); remote `origin` = github.com/Kal9941/appium-jogo-forca (public).
+- **Queues:** `T-NNN` received (§6) none · `Q-NNN` sent (app §7): `Q-001` refused 2026-12-12 — the dev email test login is app `P-06`, planned with R2-01 (Google login) · `S-NNN` sent (db §6): `S-001` done 2026-12-12 (QA account + `BALÃO`/`PORTA-RETRATO`/`PÃO DE MEL` + `qa_reset_player`), not usable yet — QA credentials missing from `env.local.json` (operator) and the app has no email sign-in until R2-01 / `P-06` · findings `A-NNN` (§4) none.
+- **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 scenarios + README); remote `origin` = github.com/Kal9941/appium-jogo-forca (public).
 
 ---
 
@@ -18,8 +18,8 @@
 |---|---|---|---|
 | P0-01 | Framework bootstrap | Built 2026-12-12; pending the first live run on the AVD with a real APK | §8 |
 | P0-02 | Dedicated AVD | Emulator with BRT timezone and DNS; port 4723 | §8 |
-| P0-03 | Test data request | `S-001` opened 2026-12-12 (db §6); waiting for the db | §8 |
-| P1-01 | R1 coverage | 9 scenarios `@wip` (home, game, points, offline); win/score/level up wait for `S-001` | §8 |
+| P0-03 | Test data request | `S-001` done by the db; known-word scenarios blocked until app R2-01 / `P-06` (email test login) and the QA credentials | §8 |
+| P1-01 | R1 coverage | 9 scenarios signed off (home, game, points, offline); win/score/level up wait for app R2-01 | §8 |
 | P1-02 | R2 coverage | Login, nickname, word of the day, rankings, account deletion | §8 |
 | P1-03 | R3 coverage | No-connection screen, offline practice | §8 |
 | P2-01 | Inventory generator | `npm run inventory` → `PROJECT_CONTEXT.md` §6 and README coverage | §8 |
@@ -27,6 +27,7 @@
 ---
 
 ## 3. Operator decisions
+- 2026-12-12: after `Q-001` was refused, wait for the app's R2-01 (`P-06` email test login) for the known-word scenarios (win, score, level up, accents); no workaround, no non-deterministic win scenario.
 - 2026-12-12: test only what the app already delivered (R1); run on the operator's phone over USB until the AVD exists.
 - 2026-12-11: stack WebdriverIO + Cucumber (JS); English docs/commits without AI attribution; `master` + push on commit; queues `T` (received), `Q` (to the app), `S` (to the db); no mocks.
 
@@ -59,7 +60,7 @@
 
 #### P0-01 Framework bootstrap
 - WebdriverIO + `@wdio/cucumber-framework`, Appium 2 + UiAutomator2; `BasePage.byTag`; `errorHandler` with categories (`PROJECT_CONTEXT.md` §7); app reset per scenario; reports per `SESSION_LABEL`; `env.json` + `env.local.json`; docs lint script.
-- 2026-12-12: built (WDIO 10, Appium 3.9 + UiAutomator2 8.7, ported from `appium-prime-visita-3`); `npm run db:check` green; config loads; no APK → `apk_missing` as designed. **Done when:** a first scenario runs green 2x on the AVD with a `docs/apk/` APK (then → `LOGS.md` §2). Not yet: HTML report (`multiple-cucumber-html-reporter`) and `npm run inventory` (`P2-01`).
+- 2026-12-12: built (WDIO 10, Appium 3.9 + UiAutomator2 8.7, ported from `appium-prime-visita-3`); `npm run db:check` green; 9 scenarios green 2x on the operator's phone (USB, installed app). **Done when:** a scenario runs green 2x on the AVD with a `docs/apk/` APK (then → `LOGS.md` §2). Not yet: HTML report and `npm run inventory` (`P2-01`).
 
 #### P0-02 Dedicated AVD
 - `-timezone America/Sao_Paulo -dns-server 8.8.8.8,1.1.1.1`; the app's session never installs here.

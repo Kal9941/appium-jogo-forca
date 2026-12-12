@@ -23,7 +23,7 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 | `2.game.feature` | 6 | Game, hints, loss, resume | win/score/level up wait for `S-001` |
 | `3.levels.feature` | 1 | Points and levels | |
 | `7.offline.feature` | 1 | Offline screen (R1) | `@offline` |
-| **Total** | **9** | all `@wip` (awaiting operator sign-off) | first runs on the operator's phone, 2026-12-12 |
+| **Total** | **9** | signed off by the operator 2026-12-12 | run on the operator's phone (USB) |
 
 ---
 
@@ -79,27 +79,27 @@ appium-jogo-forca/
 ### 6.1 `1.home.feature` — Home
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 1.1 | 7 | A new guest sees the home screen at the first level with no points | `@wip` | title, subtitle, guest text, level/points/missing from `level_config`, no retry, play/points enabled |
+| 1.1 | 5 | A new guest sees the home screen at the first level with no points | — | title, subtitle, guest text, level/points/missing from `level_config`, no retry, play/points enabled |
 
 ### 6.2 `2.game.feature` — Game
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 2.1 | 9 | A new game shows the category, every error left, the hidden word and no hints | `@wip` | title, level, category ∈ `categories`, `max_errors` left (text + hangman desc), no revealed letter, empty hints, 26 keys enabled |
-| 2.2 | 20 | Each guessed letter disables its key and either reveals letters or costs one error | `@wip` | A, E, O: key disabled; hit XOR miss (errors −1 or hidden count down) |
-| 2.3 | 28 | Running out of errors loses the game and reveals the word with no points | `@wip` | rare-first guesses to loss: "Não foi dessa vez", total 0, no win rows, misses = `max_errors`, word has every hit and no miss, category kept, Home still 0 pts |
-| 2.4 | 39 | Confirming a hint shows the first hint without spending an error | `@wip` | dialog title with `hint_cost`, buttons; hint 0 shown, "Dica 1 de `max_hints`", errors untouched |
-| 2.5 | 49 | Cancelling the hint dialog shows no hint | `@wip` | dialog closed, empty hints |
-| 2.6 | 58 | Leaving a game and playing again resumes the same game | `@wip` | back → play: same category, errors and hidden count; guessed key still disabled (D-18) |
+| 2.1 | 5 | A new game shows the category, every error left, the hidden word and no hints | — | title, level, category ∈ `categories`, `max_errors` left (text + hangman desc), no revealed letter, empty hints, 26 keys enabled |
+| 2.2 | 15 | Each guessed letter disables its key and either reveals letters or costs one error | — | A, E, O: key disabled; hit XOR miss (errors −1 or hidden count down) |
+| 2.3 | 22 | Running out of errors loses the game and reveals the word with no points | — | rare-first guesses to loss: "Não foi dessa vez", total 0, no win rows, misses = `max_errors`, word has every hit and no miss, category kept, Home still 0 pts |
+| 2.4 | 32 | Confirming a hint shows the first hint without spending an error | — | dialog title with `hint_cost`, buttons; hint 0 shown, "Dica 1 de `max_hints`", errors untouched |
+| 2.5 | 41 | Cancelling the hint dialog shows no hint | — | dialog closed, empty hints |
+| 2.6 | 49 | Leaving a game and playing again resumes the same game | — | back → play: same category, errors and hidden count; guessed key still disabled (D-18) |
 
 ### 6.3 `3.levels.feature` — Points and levels
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 3.1 | 7 | A new guest sees every level with the first one current and how to earn points | `@wip` | card + "0 palavras acertadas"; per level badge, "Nível N · M pts", mix (+ "dicas mais vagas" when `max_hints` drops), Atual/Bloqueado; "Como ganhar pontos" from `game_rules`/`difficulty_points`; back → Home |
+| 3.1 | 5 | A new guest sees every level with the first one current and how to earn points | — | card + "0 palavras acertadas"; per level badge, "Nível N · M pts", mix (+ "dicas mais vagas" when `max_hints` drops), Atual/Bloqueado; "Como ganhar pontos" from `game_rules`/`difficulty_points`; back → Home |
 
 ### 6.4 `7.offline.feature` — Offline
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 7.1 | 7 | Opening the app without a connection shows the offline screen and retry recovers it | `@wip` `@offline` | network off + relaunch → "Sem conexão", retry label, footer; network back + retry → Home |
+| 7.1 | 6 | Opening the app without a connection shows the offline screen and retry recovers it | `@offline` | network off + relaunch → "Sem conexão", retry label, footer; network back + retry → Home |
 
 ## 7. Error categories
 | Category | Meaning | First step |
@@ -117,15 +117,15 @@ appium-jogo-forca/
 ## 8. Coverage matrix
 | App feature (app `ROADMAP.md`) | Scenario | Status |
 |---|---|---|
-| R1 home (guest progress card, entry points) | 1.1 | covered (`@wip`) |
-| R1 game screen (category, errors, masked word, keyboard, hit/miss) | 2.1, 2.2 | covered (`@wip`) |
-| R1 loss → Result (word revealed, 0 points) | 2.3 | covered (`@wip`) |
-| R1 hints (confirm / cancel) | 2.4, 2.5 | covered (`@wip`) |
-| R1 resume after leaving (D-18) | 2.6 | covered (`@wip`) |
-| R1 win → Result score breakdown, Level up screen | — | blocked: known word needed (`S-001`) |
-| R1 accented reveal (C → Ç), hint limit L4–L5, resume after app kill | — | pending (accent and L4 need `S-001`) |
-| R1 points and levels | 3.1 | covered (`@wip`) |
-| R1 guest session | 1.1 (fresh guest each scenario) | covered (`@wip`) |
-| R1 no-connection screen + retry | 7.1 | covered (`@wip`) |
+| R1 home (guest progress card, entry points) | 1.1 | covered |
+| R1 game screen (category, errors, masked word, keyboard, hit/miss) | 2.1, 2.2 | covered |
+| R1 loss → Result (word revealed, 0 points) | 2.3 | covered |
+| R1 hints (confirm / cancel) | 2.4, 2.5 | covered |
+| R1 resume after leaving (D-18) | 2.6 | covered |
+| R1 win → Result score breakdown, Level up screen | — | blocked: db `S-001` done, but the app signs in only as a guest until R2-01 / `P-06` (`Q-001` refused) |
+| R1 accented reveal (C → Ç), hint limit L4–L5, resume after app kill | — | accent and L4: blocked like the win; resume after app kill: pending |
+| R1 points and levels | 3.1 | covered |
+| R1 guest session | 1.1 (fresh guest each scenario) | covered |
+| R1 no-connection screen + retry | 7.1 | covered |
 | R2 login, nickname, word of the day, rankings, account deletion | — | not delivered by the app yet |
 | R3 offline practice | — | not delivered by the app yet |

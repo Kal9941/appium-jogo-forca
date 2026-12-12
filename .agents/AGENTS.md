@@ -180,11 +180,17 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 | Appium Inspector · `getPageSource()` | confirm tags as `resource-id`, tree, bounds |
 | `adb logcat -s Forca` | the app's log (one line per Supabase call) |
 | Supabase dashboard (dev) | confirm server state behind a scenario |
+| `npm run db:check` | dev database reachable + anonymous sign-ins on (same check as `onPrepare`) |
+| `adb shell uiautomator dump` + `adb shell input tap` | quick dump/navigation without an Appium session (tags show as `resource-id`; state descriptions do not) |
+| `.agents/package.json` (`type: commonjs`) | keeps `lint-agents.js` CommonJS under the root `"type": "module"` (2026-12-12) |
 
 ### 2.3 Failure signatures
 | Symptom | Probable cause |
 |---|---|
-| (no signatures recorded yet) | |
+| `INSTALL_FAILED_USER_RESTRICTED` while creating the session | HyperOS blocks `adb install` over wifi → USB (§10) |
+| `wait_timeout` on a Home tag, dump only `com.android.systemui`/`com.miui.aod` | phone screen dozing/locked (§10) |
+| app on the Offline screen right after launch; `logcat -s Forca`: `signInAnonymously -> offline (~100 ms)` | the device has no network (§10) |
+| `Step "…" is not defined` (only in the wdio JSON report; no failure artifacts) | Gherkin text differs from the step expression — undefined steps never reach `afterScenario.result.error` |
 
 <!-- QA -->
 ### 3.3 No-mock policy `[R-MOCK]`
