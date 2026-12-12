@@ -1,0 +1,69 @@
+// Device actions through `mobile: shell` (the `adb_shell` insecure feature is enabled only for
+// UiAutomator2 on the local 127.0.0.1 Appium server, wdio.shared.conf.js). Clock and network changes are
+// meant for the suite's dedicated AVD (AGENTS.md §9); on a real phone they switch technique and are
+// always undone in `afterScenario`.
+import { execFileSync } from 'node:child_process'
+import { loadEnv } from './loadEnv.js'
+
+const env = loadEnv()
+
+const pad = (n, len = 2) => String(n).padStart(len, '0')
+
+// Real phone (adb over wifi `ip:5555` or a USB serial) × dedicated AVD (`emulator-NNNN`). A real phone
+// has no root adbd, and turning its wifi off would drop the adb connection itself.
+export const isRealDevice = () => !String(env.device.udid).startsWith('emulator-')
+
+// Restarts adbd as root (idempotent). Called in `onPrepare`, outside Appium. AVD only.
+export function ensureAdbRoot() {
+  if (isRealDevice()) return
+  execFileSync('adb', ['-s', env.device.udid, 'root'], { stdio: 'ignore' })
+  execFileSync('adb', ['-s', env.device.udid, 'wait-for-device'], { stdio: 'ignore' })
+}
+
+export async function shell(driver, command, args = []) {
+  return driver.execute('mobile: shell', { command, args })
+}
+
+// Sets the device clock to `date` (absolute UTC Date) and turns automatic time off; `restoreClock`
+// undoes it. Only in scenarios tagged `@clock` (word of the day turns at 00:00 BRT, AGENTS.md §9).
+// Android `date` format: MMDDhhmmYYYY.ss (UTC).
+export async function setClock(driver, date) {
+  await shell(driver, 'settings', ['put', 'global', 'auto_time', '0'])
+  const value = `${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${date.getUTCFullYear()}.${pad(date.getUTCSeconds())}`
+  // A real phone has no root `date`: `cmd alarm set-time` (ms since the epoch) does the same.
+  if (isRealDevice()) await shell(driver, 'cmd', ['alarm', 'set-time', String(date.getTime())])
+  else await shell(driver, 'date', ['-u', value])
+}
+
+export async function restoreClock(driver) {
+  await setClock(driver, new Date())
+  await shell(driver, 'settings', ['put', 'global', 'auto_time', '1'])
+}
+
+// Network off for `@offline` scenarios; `afterScenario` ALWAYS restores it. After turning it back on the
+// emulator may take minutes to mark the network VALIDATED: prove reconnection by the app's behavior,
+// not the system flag (AGENTS.md §10). On a real phone wifi is the adb channel itself: the system firewall
+// denies network to the app package only (`cmd connectivity` chain3), so adb/Appium stay up.
+export async function disableNetwork(driver) {
+  if (isRealDevice()) {
+    await shell(driver, 'cmd', ['connectivity', 'set-chain3-enabled', 'true'])
+    await shell(driver, 'cmd', ['connectivity', 'set-package-networking-enabled', 'false', env.app.appPackage])
+    return
+  }
+  await driver.execute('mobile: setConnectivity', { wifi: false, data: false })
+}
+
+export async function restoreNetwork(driver) {
+  if (isRealDevice()) {
+    await shell(driver, 'cmd', ['connectivity', 'set-package-networking-enabled', 'true', env.app.appPackage])
+    await shell(driver, 'cmd', ['connectivity', 'set-chain3-enabled', 'false'])
+    return
+  }
+  await driver.execute('mobile: setConnectivity', { wifi: true, data: true })
+}
+
+// versionName of the installed app (`dumpsys package`).
+export async function installedVersion(driver) {
+  const output = String(await shell(driver, 'dumpsys', ['package', env.app.appPackage]))
+  return /versionName=(\S+)/.exec(output)?.[1] ?? null
+}

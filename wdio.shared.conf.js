@@ -1,0 +1,103 @@
+// Common base for the per-platform configs (wdio.android.conf.js): reporters, lifecycle hooks and
+// cucumberOpts. Ported from appium-prime-visita-3/wdio.shared.conf.js.
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { loadEnv } from './tests/support/loadEnv.js'
+import { getSessionLabel } from './tests/support/sessionLabel.js'
+import { captureFailureArtifacts, logClassifiedFailure } from './tests/support/failureArtifacts.js'
+import { resetAppState, launchApp, waitForStartScreen } from './tests/support/appLifecycle.js'
+import { SupabaseService } from './tests/services/SupabaseService.js'
+import { ensureAdbRoot, restoreClock, restoreNetwork } from './tests/support/device.js'
+import {
+  selectApk, verifyManifest, installApk, clearAndVerifyData, recordApkUsed,
+} from './tests/support/apk.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const env = loadEnv()
+export const sessionLabel = getSessionLabel()
+
+// The @wdio/local-runner worker is a separate process that re-runs this config from scratch; pinning the
+// label here keeps the whole run in a single report folder.
+process.env.SESSION_LABEL = sessionLabel
+mkdirSync(path.join(__dirname, 'tests', 'reports', sessionLabel), { recursive: true })
+
+const hasTag = (world, tag) => world.pickle.tags.some((t) => t.name === tag)
+
+export const sharedConfig = {
+  runner: 'local',
+  // Every feature in ONE worker (group): a single Appium session, in sequence. `--spec` on the CLI
+  // replaces the group (`npm run test:spec -- tests/features/<file>.feature:<line>`, `[R-RUN]`).
+  specs: [['./tests/features/**/*.feature']],
+  // Serial: the emulator and Appium port are a single resource (`[R-MULTI]`).
+  maxInstances: 1,
+
+  // `adb_shell` enabled only for UiAutomator2 and only on this local server: `mobile: shell` for clock and
+  // network scenarios. Never expose this Appium server beyond 127.0.0.1.
+  services: [['appium', {
+    args: { address: '127.0.0.1', port: env.appium.port, allowInsecure: 'uiautomator2:adb_shell' },
+  }]],
+  port: env.appium.port,
+
+  logLevel: 'warn',
+  framework: 'cucumber',
+  reporters: [
+    'spec',
+    ['json', { outputDir: path.join('tests', 'reports', sessionLabel) }],
+    // allure-results is shared across runs and append-only: that is what gives history/trends.
+    ['allure', {
+      outputDir: path.join('tests', 'reports', 'allure-results'),
+      useCucumberStepReporter: false,
+      disableWebdriverStepsReporting: true,
+      disableWebdriverScreenshotsReporting: false,
+    }],
+  ],
+  cucumberOpts: {
+    require: ['./tests/steps/**/*.steps.js'],
+    timeout: 90000,
+    ignoreUndefinedDefinitions: false,
+    // `@skip` = isolation with an owner and a re-enable condition (`[R-ONLY]`): never runs.
+    tags: 'not @skip',
+    format: [`json:${path.join('tests', 'reports', sessionLabel, `cucumber-report-${process.pid}.json`)}`],
+  },
+
+  onPrepare: async function () {
+    // `[R-REALAPI]`: fail early, with its own category, if the dev database is unreachable.
+    await SupabaseService.ensureReachable()
+    // Root adbd: `mobile: shell` needs it for the clock (dedicated AVD only).
+    ensureAdbRoot()
+    // Installs the chosen APK (the newest in docs/apk, or `APK=T-NNN`) ONCE per run — never mid-scenario
+    // (`[R-APK]`). `APK_ALREADY_INSTALLED=1` (debugging the suite itself only) skips installation; a result
+    // obtained that way can NOT be recorded in a `T-NNN` (no traceable APK).
+    if (process.env.APK_ALREADY_INSTALLED === '1') {
+      console.warn('APK_ALREADY_INSTALLED=1: no traceable APK — do not record this result in a T-NNN')
+      return
+    }
+    const apk = selectApk()
+    apk.sha256 = verifyManifest(apk)
+    const versionName = installApk(apk)
+    const cleared = clearAndVerifyData()
+    recordApkUsed(sessionLabel, { ...apk, ...cleared }, versionName)
+    console.log(`APK under test: ${apk.name} (versionName ${versionName})`)
+  },
+
+  // State isolation: clean app (fresh guest) per scenario (`R-ISOLATE`).
+  beforeScenario: async function () {
+    await resetAppState(driver)
+    await launchApp(driver)
+    await waitForStartScreen(driver)
+  },
+
+  afterScenario: async function (world, result) {
+    if (result.error) {
+      logClassifiedFailure(result.error)
+      await captureFailureArtifacts({
+        driver, sessionLabel, testTitle: world.pickle.name, error: result.error,
+      })
+    }
+    // Always undo device changes, passing or failing (after the failure artifacts, so they show the
+    // state at the moment of failure).
+    if (hasTag(world, '@offline')) await restoreNetwork(driver).catch((e) => console.error(`restoreNetwork failed: ${e.message}`))
+    if (hasTag(world, '@clock')) await restoreClock(driver).catch((e) => console.error(`restoreClock failed: ${e.message}`))
+  },
+}

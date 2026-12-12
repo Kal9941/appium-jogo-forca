@@ -1,0 +1,256 @@
+# AGENTS.md — Agent Operating Rules · appium-jogo-forca
+
+> **Updated:** 2026-12-11 · **ACF template:** v2.1.0, QA profile, with the operating rules of `appium-prime-visita-3` adapted (operator's decision, 2026-12-11) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **One home per fact:** test-writing and discipline rules → this file · architecture, layers, scenario inventory and coverage matrix → `PROJECT_CONTEXT.md` · status, backlog, findings `A-NNN`, decisions and the `T-NNN` queue → `ROADMAP.md` · what already happened → `LOGS.md`.
+> **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
+> **Purpose:** end-to-end Appium suite of the Android hangman game (`app-jogo-forca`) against the real Supabase `dev` database (`bd-jogo-forca`). **This suite is who tests the app** (app `[R-APPIUMREQ]`). **Selector inventory:** `app-jogo-forca/.agents/PROJECT_CONTEXT.md` §10 (single source — never copy the table here). **Fixed test data:** `bd-jogo-forca/.agents/PROJECT_CONTEXT.md` §9.
+
+## Reading map (on demand)
+> **Hot** = everything above `<!-- end-hot -->`. **Cold** = sections below the marker, original numbering; open with `Grep '^## <no.>'`/`'^### <no.>'` → `Read` from that line to the next heading. The "Read when" column is the trigger: no trigger, no read.
+
+| Section (cold) | What it answers | Read when |
+|---|---|---|
+| §1.2.1 Diagnostic techniques | measure network, accumulated state and emulator load before blaming selector or app | opening any timeout/ANR/flaky investigation; before the 2nd fix attempt |
+| §1.7 `[R-TOOLS]` | inspection tools and project scripts | before choosing a command/tool in a new area |
+| §2.3 Failure signatures | what each recurring message means | `[F-FAIL]`, with the failure log at hand |
+| §3.3 `[R-MOCK]` | no-mock policy and the only allowed exceptions | before thinking about any mock or stub |
+| §3.4 `[R-DATA]` | test data: fixed words and accounts from the db, how to request more (`S-NNN`) | scenario that depends on a specific word, level or account |
+| §3.5 `[R-SEL]`/`[R-ID]` | selector hierarchy, assertion by id, keyboard, lists, state buttons | before choosing a selector or writing an assertion; `NoSuchElement`, "not visible" |
+| §3.6 `[R-AFP]` | assertions that pass without proving anything | writing or reviewing an assertion |
+| §7.1 `[R-CHECKLIST]` | fixed status board format | "checklist", "status", "what is left" |
+| §9 Integration with the app and the db `[R-REALAPI]`/`[R-APK]` | real `dev` database, immutable APK, dedicated emulator, clock | before a scenario that writes; installing an APK; recording a `T-NNN` result; changing emulator clock/network |
+| §10 Pitfalls already paid | emulator/AVD, `adb`, Compose, Gboard lessons (inherited) | environment/emulator/`adb` failure; before touching app lifecycle helpers |
+| §12 Editing docs by tool `[R-EDIT]` | UTF-8/LF, mojibake, PowerShell pitfalls | editing `.agents/*.md`, `README.md` or `docs/*.md` by script |
+| §14 Scenario routing `[R-ROUTE]` | owning feature of each screen, request → `@wip` scenario | receiving a `T-NNN`; before creating or locating a scenario |
+| `PROJECT_CONTEXT.md` §6–§8 | scenario inventory, error categories, coverage matrix | see that file's Map |
+| `ROADMAP.md` §3 / §4 | operator decisions; findings `A-NNN` and their status | a scenario that writes; a red-on-purpose scenario; registering a new finding |
+| `ROADMAP.md` §6 `T-NNN` queue | test requests from the app, format and status | session start and monitor warnings (only `open`/`in triage`/`running` blocks) |
+| `ROADMAP.md` §8 | body of each item in table §2 | picking an item (`Grep "#### <ID> "`) |
+| `LOGS.md` (Grep by `T`/`A`/`Q`/`S`-NNN, `N.M`, date) | what was delivered, validated, signed off, and how | operator cites something done; a "validated" scenario breaks; `update-context` before writing |
+
+---
+
+## 0. Core Guidelines — always check `[R-CHECK]`
+Operational discipline checklist, valid for **every** turn, even when the request does not mention the rule.
+
+| When | Check |
+|---|---|
+| Session start | read only the hot part and the `[HOT]` sections (`[R-SKILL]` §6.1); the cold part enters through the Map, never all at once. |
+| Any doubt, choice or confirmation that depends on the operator | `[R-ASK]`: always through the question tool (`AskUserQuestion`), objective options, the recommended one first with "(Recomendada)", last option free text; up to 4 per call; never ask what code, docs or disk answer. |
+| Session start **and** whenever `monitor-pedidos` warns about a `T-NNN` | `[R-APPREQ]` (§9): read `ROADMAP.md` §6 (`T-NNN` from the app). **Every `T-NNN` is handled on the spot**, without waiting for the operator: triage → route to the owning feature (`[R-ROUTE]`) → write/run the scenario → record the result in the block. |
+| Session start | `[R-REQSENT]`: re-read on disk the status of what **I** asked — `Q-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §7 and `S-NNN` in `bd-jogo-forca/.agents/ROADMAP.md` §6; a `done` item means a scenario to re-run. Never from session memory. |
+| Start of any turn that writes or runs tests | `[R-ONLY]` (§1.6): `grep -rn "@wip\|@skip" tests/features` — my own isolation already signed off → remove it **this turn**; someone else's → point it out, never remove. |
+| Before installing/updating the app or recording a `T-NNN` result | `[R-APK]` (§9): test **only** the immutable APK in `docs/apk/` (`T-NNN_YYYYMMDD-HHmm.apk`, deposited by the app's session) — never Gradle's `build/outputs`; install **once** per run (`onPrepare`), never mid-scenario. The result cites the APK used. |
+| Before running anything on the device | `[R-RUN]` + `[R-MULTI]`: the emulator and Appium port 4723 are a single resource. Busy port or another session on the device → stop and warn, never kill someone else's process. Run **only** the scenario in play (`--spec <file>.feature:<line>`), never the whole suite without an explicit regression request. |
+| Before writing or adjusting any scenario | `[R-REALAPI]`: validate against the **real `dev` database** and the real APK; this suite **has no mocks** (§3.3). Database unreachable → stop and warn (`db_unavailable`), never work around it. |
+| Writing any assertion | `[R-ID]` (§3.5): **a component is tested by its id** (`testTag` → `resource-id`: existence, `text`, `enabled`/`checked`/`selected`, `bounds`), **never by screenshot**. Screenshot only when I cannot see what happened or must check something visual (color, contrast, overlap, the hangman drawing) — then it is evidence I read, never the assertion. |
+| Before coding or changing a selector | `[R-EVID]`: dump (`getPageSource()`)/real log first; `[R-SEL]`: confirm in the dump that the `resource-id` exists and is the one in the app's inventory §10. `[R-CRIT]`: assess the operator's suggestion before implementing. |
+| Writing fixed data (account, word, nickname) | `[R-POM]`: always from `env.json`/`env.local.json` via `loadEnv()` or from the db's §9 list, never a literal in a step/page. Exception: intentionally invalid input in a named constant with a comment. |
+| **Any** app error (missing tag, crash, ANR, behavior different from the inventory) or db error (RPC error, wrong data) | `[R-FINDING]`: record it in `ROADMAP.md` §4 as `A-NNN` **at once**, with evidence (category, `page-source`, log line), and cite it in the turn summary. Then the request: app bug → `Q-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §7; missing/wrong test data → `S-NNN` in `bd-jogo-forca/.agents/ROADMAP.md` §6 — opened **without asking** (pre-authorized). Never a loose `TODO`, never a sleep or positional selector to hide it. |
+| Fixing a failure | `[R-DIAG]`: same presumed cause 2x or 3 attempts on the same scenario → stop and ask; `[R-CAUSE]`: separate app/db bug from test bug **before** "fixing"; `[R-DELTA]`: smallest delta. |
+| Writing scenarios / planning coverage | `[R-COVERAGE]`: **every app feature has a scenario** — screens, actions, error/empty/offline states, guest × logged-in, level rules, word of the day turn. The feature → scenario map lives in `PROJECT_CONTEXT.md` §8; a feature without a scenario shows as `pending` or `blocked`. |
+| Creating/changing a scenario | `[R-NAME]` (`<group>.<index>` in the `.feature` and the same in the `.steps.js`), `[R-POM]`, `[R-AFP]`, `[R-ONLY]` and the **2x isolated run** (`[R-RUN]`) **before** running the file. |
+| Operator asks for a **checklist**/status | `[R-CHECKLIST]` (§7.1): fixed format, re-reading the queues on disk first. |
+| Operator asks to **commit** | `[R-PUSH]`: commit **and `git push origin master`** in the same turn; only `master`, never branch/PR. No remote yet → say the push is pending. |
+| Before **every** `git commit` | `[R-README]`: re-read the README "Status" section against `ROADMAP.md` §1–§2. |
+| Changed/created/renamed/removed a scenario, Page Object, step or support | `[R-SYNC]` in the **same turn**: `PROJECT_CONTEXT.md` (§6 inventory, counts) + `ROADMAP.md` (§1–§2) + `README.md`. |
+| Closing a turn that touched tests | mandatory footer (§7.2): tree Feature → Scenario touched, active isolations, residual processes, commit-style summary (`[R-TOUCHED]`). |
+| Writing a comment, doc or commit | `[R-COMMENT]`: English (Gherkin in English; app texts asserted in pt-BR as shown); `[R-COMMIT]`: Conventional Commits in English, **no AI attribution**. |
+| Touching `env.json`/`env.local.json` | `env.json` only placeholders and paths (versioned); **secrets only in `env.local.json`** (git-ignored) — never a password or key in `.agents/`, README, log or message. |
+
+### 0.1 Maintaining this knowledge base `[R-DOC]`
+- **Single source of truth = `.agents/`**; on conflict with `CLAUDE.md` or a harness reminder, `.agents/` wins.
+- A new operational rule is born in §0 with a new stable `[R-XXX]` anchor; its detail lives only in the owning section.
+- New lesson = 1 line (symptom → cause → rule), dated `YYYY-MM-DD`; history in ≤ 3 lines in `LOGS.md` §2. A superseded rule is rewritten in place.
+- Volatile state (isolation, signed off, waiting) only in a tag/log, never in a feature description.
+- **Hot × cold:** marker `<!-- end-hot -->`; a lesson goes to the cold section of its topic; backlog item = 1 row in `ROADMAP.md` §2 + body in §8; history in `LOGS.md`.
+- `node .agents/lint-agents.js` (called by `pre-commit`) must be green.
+
+---
+
+## 1. Agent governance
+
+### 1.1 Mandatory test standards `[R-GOV]`
+| Anchor | Rule |
+|---|---|
+| `R-AAA` | Arrange-Act-Assert: isolated state before interacting; never mix preparation and assertion in the same block. |
+| `R-AFP` | The main assertion is never inside an `if` that may not run; empty data asserted explicitly; a transient notice (disappears in 3–5 s) is not the only gate when persistent state can be asserted; a "never" assertion needs a sentinel with an observation window (§3.6). |
+| `R-ACCESS` | Access tests are bidirectional: prove the grant **and** the denial (guest can play but not see the ranking/daily word; logged-in can). A resource usable without permission → fail with `[SEVERE APP BUG - ACCESS LEAK - <resource>]`. |
+| `R-ISOLATE` | Clean app per scenario (state reset + first-run dialogs); never reuse state between scenarios. A scenario needing data creates its own or uses the db's fixed data (§3.4). |
+| `R-POM` | Page Objects hold only selector + action (`BasePage.byTag`, `tap`, `type`…); never HTTP, mocks or contract assertions. Direct db reads (to check server state) live in `tests/services/` only. Assertions live in the step. |
+| `R-NAME` | Every scenario is `<group>.<index>` — group = file number (`1.game.feature` → `1.`), index sequential per file; the `.steps.js` carries the same number. New scenario = next free index **at the end** (never renumber). |
+| `R-COUNT` | Coverage counts only static `Scenario:`/`Scenario Outline:` in `.feature` files — never `Examples` rows or runtime instances. |
+| `R-WAIT` | No magic wait: `driver.pause(ms)` forbidden as synchronization (only inside a polling loop with an explicit exit condition); always wait for a condition (`waitForDisplayed`, `waitUntil`). |
+| `R-EVID` | Failure diagnosis order: consolidated log → classified record (`errorHandler` category) → UI dump (a dump under ~1.5 KB is suspicious: wrong/empty screen or crash) → screenshot. |
+| `R-CRIT` / `R-PLAN` | Assess suggestions critically; architecture changes (layer, dependency, per-platform config) only with explicit approval. Pre-authorized: docs sync, removing my own signed-off isolation, opening `A`/`Q`/`S`. |
+| `R-DELTA` | A fix touches only the affected block; refactoring is a separate proposal. Before editing shared steps/hooks, list every dependent scenario. |
+| `R-CAUSE` | Separate app/db bug from test bug. A real bug stays red on purpose with its `A-NNN`; never force green. |
+| `R-REPORT` | Failure report: (1) `errorHandler` category; (2) evidence; (3) 1–3 ranked hypotheses; (4) proposed action; (5) collateral impact. "It seems the selector is wrong" is forbidden. |
+| `R-COMMIT` / `R-COMMENT` | Conventional Commits (`feat`/`fix`/`refactor`/`chore`/`test`/`docs`) in English, no AI attribution, single quotes inside; comments and docs in English. |
+
+### 1.2 Diagnostic budget `[R-DIAG]`
+| Trigger | Limit | Action when reached |
+|---|---|---|
+| Same presumed root cause | 2 attempts in a row | stop and escalate |
+| New autonomous attempt | only with **new** evidence pointing to a **different** cause | report cause + fix each round |
+| Fix attempts on the same scenario | 3, even with new evidence | **ask**: continue, rescope or declare unfeasible |
+| Full runs against the real db per hypothesis | 3 | check-in with what was ruled out |
+| Reading/searching without a hypothesis | 5 to 8 calls per turn | stop, report and align |
+| Scenario unreachable through the UI, app or infra | — | question feasibility and suggest removal/redesign |
+
+### 1.3 Execution `[R-RUN]`
+- **New scenario:** run only it **2x** (`npm run test:spec -- tests/features/<file>.feature:<line>`) before the file; the whole suite only on an explicit regression request.
+- After the turn: no residual process (Appium on 4723, `node`, an emulator **I** started). Emulator always with timezone and DNS (§9).
+
+### 1.4 Single resource `[R-MULTI]`
+- The emulator, Appium port 4723 and `tests/reports/error-categories.json` are shared. Before running: `adb devices` and port 4723 free; another active session → stop and warn, never kill it. The app's session never installs on this emulator (app `[R-APK]`). Reports are namespaced by `SESSION_LABEL`; `allure-results` and `error-categories.json` are append-only.
+
+### 1.5 Documentation sync `[R-SYNC]`
+- Scenario/Page Object/step/support change → same turn: `PROJECT_CONTEXT.md` §6 (inventory, generated by `npm run inventory` once it exists) and §8 (coverage), `ROADMAP.md` §1–§2, README. Check the `<group>.<index>` sets 1:1 on the three sides by `grep`. The app's selector inventory is never copied here.
+
+### 1.6 Isolation lifecycle `[R-ONLY]`
+| Kind | Who sets it | When | Who removes it and when |
+|---|---|---|---|
+| Temporary diagnosis | agent | isolating a scenario being fixed | the agent, at the end of the **same turn** |
+| New scenario to sign off | agent — **mandatory** | every new scenario is `@wip` until the operator's OK | the agent, in the same turn as the operator's short OK ("ok", "validado"), syncing docs |
+| The operator's | operator | — | **never** without explicit authorization |
+| Another session's | other session | — | **never**; point it out in the footer |
+- Every tag declares in the same commit: who isolated it and why (comment above), removal condition and owner. `@skip` needs a reason and a re-enable condition (`[SKIP]` in `ROADMAP.md` §1).
+
+### 1.8 Canonical count `[R-COUNT]`
+- Same number in `PROJECT_CONTEXT.md` §1, `ROADMAP.md` §1 and the README; static `Scenario:` blocks only.
+
+---
+
+## 2. Canonical flows
+
+### 2.1 Create or change a scenario `[F-CREATE]`
+0. Check the Map; open §14 (routing) and §3.5 (selectors).
+1. Already exists? Grep `PROJECT_CONTEXT.md` §6 and `LOGS.md`.
+2. Tags from the app's inventory §10, confirmed in a dump; data from the db's §9 or `env`.
+3. Write in the owning feature, next free index, `@wip` → run 2x isolated → docs `[R-SYNC]`.
+
+### 2.2 Fix a failure `[F-FAIL]`
+0. Evidence in `[R-EVID]` order; open the cold sections the Map links to the symptom.
+1. Classify: environment/emulator · app bug (`A` → `Q`) · data (`A` → `S`) · test bug. 2. Minimal fix → validate only the target → `[R-REPORT]`.
+
+---
+
+## 3. Writing standards
+
+### 3.1 Structure `[R-POM]`
+- WebdriverIO + Cucumber (JavaScript), UiAutomator2 (operator's decision, 2026-12-11). `tests/features/<n>.<area>.feature` · `tests/steps/<n>.<area>.steps.js` · `tests/pages/` (Page Objects, `BasePage.byTag`) · `tests/services/` (direct db reads for server-state checks) · `tests/support/` (`errorHandler`, app lifecycle, `loadEnv`) · `wdio.android.conf.js`. Inherits the framework of `appium-prime-visita-3`/`mobile-appium-cucumber-suite`.
+
+---
+
+## 6. Project specifics for the skills `[R-SKILL]`
+> Generic skills in `.agents/skills/`; the local `.claude/skills/monitor-pedidos` (watch of `T` received and `Q`/`S` answers) follows §0. `[R-SYNC]` = §1.5 · `[R-DOC]` = §0.1 · `[R-MULTI]` = §1.4 (single resource, no tab labels).
+
+### 6.1 `init-project-context`
+1. Single session: no tab label, no locks; the single resource is the emulator/Appium (§1.4).
+2. Besides the hot part, read `PROJECT_CONTEXT.md` §6.0 (inventory index, `[HOT]`).
+3. **Queues, without reading §6 whole:** only the `T-NNN` blocks with status `open`/`in triage`/`running` in `ROADMAP.md` §6 (`Grep -n "^- \*\*Status:\*\* (open|in triage|running)"` and the `- **ID:**` above); the status of my `Q-NNN` (app §7) and `S-NNN` (db §6). Arm `monitor-pedidos` if not armed.
+4. **Measure:** `git status --short`; `grep -rn "@wip\|@skip" tests/features` (count per feature); `ls docs/apk` (newest APK); `adb devices` and port 4723.
+5. **Report:** canonical count, §2 P0/P1 titles, open `T-NNN`, open `A-NNN`, pending `Q`/`S`. Close with *"Full context loaded and operating rules active. Ready for the next command."*
+
+### 6.2 `update-context`
+- Inventory and counts generated by `npm run inventory` (once it exists); never edit §6 by hand.
+- Where things go: technical lesson → cold section of its topic (§1.2.1, §3.5, §9, §10, §12); finding → `ROADMAP.md` §4; request result → the `T-NNN` block itself; coverage → `PROJECT_CONTEXT.md` §8; operator decision on data/writes → `ROADMAP.md` §3.
+- Sign-off (`@wip` removed), revalidation, `@skip` re-enabled → `LOGS.md` §1 (1 line). Delivered item → `LOGS.md` §2 (≤ 3 lines).
+- Closing: footer (§7.2) + `node .agents/lint-agents.js` green + no residual process.
+
+### 6.3 `pre-commit`
+- Flags: none. `env.json` only placeholders/paths; no secret in `.agents/`, README or `docs/`; `*.apk`, `env.local.json`, `tests/reports/` git-ignored.
+- Branch policy: `master` + `git push origin master` in the same turn (`[R-PUSH]`); no branch/PR.
+- Message: `[R-COMMIT]`. The app's session writes `ROADMAP.md` §6 (`T-NNN` blocks) and `docs/apk/MANIFEST.md`: additive lines that go into the commit too.
+- Blocking checks: docs lint green; `grep -rn "@wip\|@skip" tests/features` (own signed-off isolation removed, others untouched); `[R-README]` checked; `npm run inventory` run when a scenario changed.
+
+---
+
+<!-- end-hot -->
+
+# On-demand sections (cold) — open through the Map; original numbering preserved
+
+### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
+- (no lessons recorded yet — 1 line per lesson: symptom → cause → rule, date, ID)
+
+### 1.7 Inspection tools `[R-TOOLS]`
+| Tool | Use |
+|---|---|
+| Appium Inspector · `getPageSource()` | confirm tags as `resource-id`, tree, bounds |
+| `adb logcat -s Forca` | the app's log (one line per Supabase call) |
+| Supabase dashboard (dev) | confirm server state behind a scenario |
+
+### 2.3 Failure signatures
+| Symptom | Probable cause |
+|---|---|
+| (no signatures recorded yet) | |
+
+<!-- QA -->
+### 3.3 No-mock policy `[R-MOCK]`
+- This suite has **no mocks**: it drives the real APK against the real `dev` database (`[R-REALAPI]`). Network loss is simulated on the emulator (airplane mode / `svc wifi disable`), never by stubbing. A need that seems to require a mock becomes an `S-NNN` (data) or a `Q-NNN` (testability hook in the app).
+
+### 3.4 Test data `[R-DATA]`
+- Fixed words, categories and accounts live in the `dev` seed and are listed in `bd-jogo-forca/.agents/PROJECT_CONTEXT.md` §9 — read them there, never guess a word. Missing data → `S-NNN` (db §6). Credentials only in `env.local.json`.
+- A scenario that writes (games, points) uses a dedicated test account and never depends on another scenario's writes; ranking assertions use relative positions of test accounts, never absolute ranks.
+
+### 3.5 Selectors and synchronization `[R-SEL]` / `[R-ID]`
+- Hierarchy: (1) `resource-id` from the app's `testTag` (inventory §10, convention `<screen>_<type>_<name>`); (2) accessibility id (`content-desc`); (3) scoped visible text only for app text that is itself under test. XPath by position is forbidden.
+- Never assume an id is stable without seeing it in a real dump. Tag missing from the dump → `A-NNN` + `Q-NNN`, never a workaround.
+- **Anti-guess:** after `NoSuchElement`, first confirm in the `page-source` that the right **screen** was open (dialog on top? app in background?), then check the tag in the inventory.
+- Dialogs/sheets render in a separate window: their tags exist only if the app applied `testTagsAsResourceId` there (app §8).
+- Rows below the fold exist only after scrolling (`LazyColumn`).
+
+### 3.6 Anti-false-positive `[R-AFP]`
+- Game assertions check state by id: errors left, revealed letters, key enabled/disabled, score and level texts — and, when the round ends, the server state (game status) when a service read exists.
+- "Never happens" assertions (word not revealed early, key not re-enabled) use a sentinel with an observation window.
+<!-- /QA -->
+
+## 4. System heuristics `[R-UI]`
+### 4.1 Game screen
+- 2026-12-12: a used key exposes only `enabled="false"` (its "certa"/"errada" state description is not in the dump) → read hit/miss from `game_text_errors_left` and the word's content-desc. The content-desc groups hidden runs (`Palavra: 1 letra oculta, A, 1 letra oculta, O`) → the hidden count is the **sum** of every group (`GamePage.hiddenCount`).
+
+## 5. Reports and error strategy `[R-ERR]`
+- Per-session reports in `tests/reports/<SESSION_LABEL>/` (`failures.jsonl`, `last-failure.log`, `*.page-source.xml`, screenshots); `errorHandler` categories in `tests/reports/error-categories.json` (append-only); a new category found is promoted after it repeats.
+
+---
+
+## 7. Public README standard `[R-README]`
+- Same standard as the other repositories of Kal9941 (`playwright-e2e-portfolio/.agents/AGENTS.md` §7 is the reference): title, badges, summary line `> **<N> tests**`, fixed section order, author block, license line. Status section checked before every commit (§0).
+
+### 7.1 Status board `[R-CHECKLIST]`
+One monospaced code block, read on the spot: `BACKLOG` (`ROADMAP.md` §2) · `REQUESTS FROM THE APP (T)` (§6) · `FINDINGS (A)` (§4) · `REQUESTS TO THE APP (Q)` (status from app §7) · `REQUESTS TO THE DB (S)` (status from db §6) · `REPOSITORY`. Two columns `✅ DONE` / `⏳ PENDING`; request blocks with one `✅` and one `⏳` line, items `ID name` separated by ` · `; title `CHECKLIST · YYYY-MM-DD`; fits one screen.
+
+### 7.2 Turn footer `[R-TOUCHED]`
+- Tree Feature → Scenario touched (`<group>.<index>` and result); active isolations (mine and others'); residual processes (none / which); commit-style summary.
+
+## 9. Integration with the app and the db
+- **`[R-REALAPI]`:** real APK + real `dev` database; check the database is reachable (REST endpoint) before a run, not memory.
+- **`[R-APK]`:** only immutable APKs in `docs/apk/` (`T-NNN[+T-MMM|T-AAA..T-ZZZ]_YYYYMMDD-HHmm.apk`, never overwritten or deleted, `.apk` not in git), trail in `docs/apk/MANIFEST.md` (written by the app's session). Install once per run with `adb install -r -d`. No APK for a request → `blocked: no APK for T-NNN`.
+- **`[R-APPREQ]` — `T-NNN` queue (§6 of `ROADMAP.md`):** handled automatically on arrival: `in triage` → route (`[R-ROUTE]`) → scenario `@wip` → run 2x isolated → `passed on YYYY-MM-DD (scenario N.M, APK …)` | `failed: A-NNN` (finding in §4 + `Q-NNN` to the app) | `blocked: reason`. Never `passed` without the 2x isolated run against the real app and db. I never edit the app's or db's items, only my own `Q`/`S`, always additive.
+- **Queue pairs (prefix = origin → receiver, queue in the receiver):** `T-NNN` app → suite (here, §6) · `Q-NNN` suite → app (app §7) · `S-NNN` suite → db (db §6) · `F-NNN`/`B-NNN` are between app and db. `A-NNN` is a finding, not a request.
+- **Entry format (`Q`/`S` I open, `T` I receive):** `- **ID:**` · `- **Date / origin:**` (`A-NNN`, scenario) · `- **Request:**` / `- **What changed:**` · `- **Validate:**` (T) · `- **Status:**`. `T` statuses (mine): `open | in triage | running | passed on … | failed: A-NNN | blocked: reason`.
+- **Emulator:** dedicated AVD, booted with `-timezone America/Sao_Paulo -dns-server 8.8.8.8,1.1.1.1` (word of the day turns at 00:00 BRT); clock changes only in scenarios tagged `@clock`, restored in `afterScenario`.
+
+## 10. Pitfalls already paid (inherited from `appium-prime-visita-3`)
+- Emulator under load lies (ANR with idle main thread): one dump per poll with long sleeps, never dumps in a loop; check `loadavg` before blaming the app; restart the emulator if it degrades.
+- `adb shell input text` drops characters in Compose fields: check the field value in the dump.
+- The open keyboard covers the bottom button and the tap falls on the Gboard: close it with BACK only if `dumpsys input_method` shows `mInputShown=true`.
+- After airplane mode off, the emulator may take minutes to mark the network `VALIDATED`: prove reconnection by the app's behavior, not by the system flag.
+- In Git Bash, `adb pull /sdcard/x` becomes a Windows path: export `MSYS_NO_PATHCONV=1` in helpers.
+- 2026-12-12 (operator's POCO, HyperOS): over adb **wifi** every `adb install` fails `INSTALL_FAILED_USER_RESTRICTED` (Appium's `io.appium.settings`/UiAutomator2 server) → use **USB** (`<usb-serial>`). Screen dozing + secure lock puts the app under `com.miui.aod` (dump of systemui only) → `svc power stayon usb` and the operator unlocks once. `signInAnonymously -> offline (~100 ms)` in `logcat -s Forca` = the phone has no network (`dumpsys connectivity` → `Active default network: none`), not an app bug.
+
+## 12. Editing `.agents/*.md`, `README.md` and `docs/*.md` by tool `[R-EDIT]`
+- UTF-8 with LF; never `perl -0pi` with `:encoding` on an insertion block; PowerShell `WriteAllText` with `UTF8Encoding($false)`, backtick text only in single quotes; after any automated edit `grep -c 'Ã'` and a plausible `git diff --stat`; `rm` never with a raw `"$VAR"/...`.
+
+## 14. Scenario routing `[R-ROUTE]`
+| Screen / area (app) | Owning feature |
+|---|---|
+| Home (guest) | `1.home.feature` (planned) |
+| Game (keyboard, hints, hangman, win/lose) | `2.game.feature` (planned) |
+| Points and levels | `3.levels.feature` (planned) |
+| Login, nickname (R2) | `4.account.feature` (planned) |
+| Word of the day (R2) | `5.daily.feature` (planned) |
+| Rankings (R2) | `6.ranking.feature` (planned) |
+| Offline (no connection, R3 practice) | `7.offline.feature` (planned) |
+- A request (`T-NNN`, a bug the operator reports) is first located in `PROJECT_CONTEXT.md` §6 (grep by screen/tag); then written in the owning feature at the next free index as `@wip` — never a new feature for one request, never left only as a backlog item.

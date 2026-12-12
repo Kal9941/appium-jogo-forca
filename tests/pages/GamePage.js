@@ -1,0 +1,93 @@
+// Game screen (route `GameRoute`) and its hint dialog. Tags: app-jogo-forca/.agents/PROJECT_CONTEXT.md §10.5.
+// A used key only exposes `enabled="false"` in the UI tree (its "certa"/"errada" state description is not
+// in the dump), so hit/miss is read from the errors counter and the word's content description.
+import { BasePage } from './BasePage.js'
+
+export const GAME = {
+  back: 'game_button_back',
+  title: 'game_text_title',
+  level: 'game_text_level',
+  loading: 'game_loading',
+  category: 'game_text_category',
+  hangman: 'game_image_hangman',
+  errorsLeft: 'game_text_errors_left',
+  word: 'game_text_word',
+  hintCard: 'game_card_hint',
+  hintLabel: 'game_text_hint_label',
+  hintEmpty: 'game_text_hint_empty',
+  hint: (i) => `game_text_hint_${i}`,
+  hintButton: 'game_button_hint',
+  hintNone: 'game_text_hint_none',
+  key: (letter) => `game_key_${letter.toLowerCase()}`,
+}
+
+export const HINT_DIALOG = {
+  dialog: 'hint_dialog',
+  title: 'hint_text_title',
+  body: 'hint_text_body',
+  confirm: 'hint_button_confirm',
+  cancel: 'hint_button_cancel',
+}
+
+// First tag of the screen the game navigates to when it ends (Level up comes before Result).
+const END_SCREENS = ['result_text_title', 'levelup_text_level']
+
+export class GamePage extends BasePage {
+  async waitUntilLoaded() {
+    await this.waitForVisible(GAME.word, 20000)
+    await this.waitForGone(GAME.loading)
+  }
+
+  // "5 erros restantes" / "1 erro restante" → 5 / 1.
+  async errorsLeft() {
+    return Number(/(\d+)/.exec(await this.textOf(GAME.errorsLeft))[1])
+  }
+
+  // Content description groups hidden runs between revealed letters:
+  // "Palavra: 1 letra oculta, A, 1 letra oculta, O" → 2 hidden (no "oculta" part → 0).
+  async wordDescription() {
+    return this.attribute(GAME.word, 'content-desc')
+  }
+
+  static hiddenCount(description) {
+    return [...description.matchAll(/(\d+) letras? ocultas?/g)].reduce((sum, m) => sum + Number(m[1]), 0)
+  }
+
+  async keyEnabled(letter) {
+    return this.isEnabled(GAME.key(letter))
+  }
+
+  async endScreenShown() {
+    for (const tag of END_SCREENS) if ((await this.count(tag)) > 0) return true
+    return false
+  }
+
+  // Taps a letter and waits for the server's answer: the key disabled and either one error spent or
+  // letters revealed — or the game over screen. Returns what changed; never decides the assertion.
+  async guess(letter) {
+    const errorsBefore = await this.errorsLeft()
+    const hiddenBefore = GamePage.hiddenCount(await this.wordDescription())
+    await this.tap(GAME.key(letter))
+    let outcome = null
+    await this.driver.waitUntil(async () => {
+      if (await this.endScreenShown()) { outcome = { letter, ended: true }; return true }
+      const keys = await this.driver.$$(BasePage.selector(GAME.key(letter)))
+      if (keys.length === 0 || (await keys[0].getAttribute('enabled')) === 'true') return false
+      const errorsAfter = await this.errorsLeft()
+      const hiddenAfter = GamePage.hiddenCount(await this.wordDescription())
+      if (errorsAfter === errorsBefore && hiddenAfter === hiddenBefore) return false
+      outcome = {
+        letter, ended: false, errorsBefore, errorsAfter, hiddenBefore, hiddenAfter,
+      }
+      return true
+    }, { timeout: 15000, interval: 400, timeoutMsg: `guess "${letter}" got no answer from the game after 15000ms` })
+    return outcome
+  }
+
+  async openHintDialog() {
+    await this.tap(GAME.hintButton)
+    await this.waitForVisible(HINT_DIALOG.title)
+  }
+
+  async tapBack() { await this.tap(GAME.back) }
+}

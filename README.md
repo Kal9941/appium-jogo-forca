@@ -1,0 +1,173 @@
+# 🎯 Appium Hangman Suite — Android E2E for a Compose Game on a Real Supabase Backend
+
+![Appium](https://img.shields.io/badge/Appium-3.9-EA5906?style=for-the-badge&logo=appium&logoColor=white)
+![WebdriverIO](https://img.shields.io/badge/WebdriverIO-10-EA5906?style=for-the-badge&logo=webdriverio&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Node%2018%2B-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Cucumber](https://img.shields.io/badge/Cucumber-BDD-23D96C?style=for-the-badge&logo=cucumber&logoColor=white)
+![Supabase](https://img.shields.io/badge/Backend-real%20Supabase%20dev-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+[![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
+
+> **9 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
+
+---
+
+## ⚡ Executive Summary
+
+| Capability | Implementation | Result |
+| :--- | :--- | :--- |
+| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 9 scenarios locate by id only — no XPath, no text lookups |
+| **Real backend, no mocks** | `SupabaseService` checks the `dev` database (and anonymous sign-ins) before the run and reads `level_config`, `game_rules`, `difficulty_points`, `categories` | Level thresholds, hint cost, error count and the "how to earn points" text are asserted from live data, never from literals |
+| **Oracle for a random word** | The server draws the word, so the game scenarios assert rules that hold for any word | 2.2: every guess is a hit XOR a miss; 2.3: misses = `max_errors` (5) and the revealed word contains every hit and none of the misses |
+| **Hermetic state** | `mobile: clearApp` + relaunch before every scenario → a brand-new anonymous guest | Every scenario starts at level 1 with 0 points (asserted in 1.1, 2.1 and 3.1) |
+| **Repeatability gate** | A new scenario runs 2× isolated before it counts | 9/9 scenarios green twice on a real Android 16 device (2026-12-12) |
+| **Traceable builds** | Only immutable `T-NNN_YYYYMMDD-HHmm.apk` builds, SHA-256 checked against `docs/apk/MANIFEST.md`, installed once per run | A build without a manifest line or with a different hash stops the run as `apk_missing` |
+| **Failure triage** | 8-category classifier + auto-discovered categories, screenshot and UI dump per failure | A timeout whose 48 KB dump held only system UI pointed to a locked screen, not to the app |
+| **AI agent governance** | [Agents Context Framework](https://github.com/Kal9941/agents-context-framework) hot/cold memory in `.agents/` | Request queues with the app (`T`/`Q`) and the database (`S`) repositories, rules with stable anchors |
+
+---
+
+## 🔍 Code Tour
+
+* **[wdio.shared.conf.js](wdio.shared.conf.js):** lifecycle — `onPrepare` (database check → APK select, hash check, install, data wipe verified), `beforeScenario` (clear app → launch → wait for Home or Offline), `afterScenario` (failure artifacts, network and clock always restored).
+* **[tests/pages/GamePage.js](tests/pages/GamePage.js):** `guess(letter)` taps a key and waits for the server's answer — key disabled plus one error spent or letters revealed, or the end screen — and returns what changed; the steps decide the assertion.
+* **[tests/steps/2.game.steps.js](tests/steps/2.game.steps.js):** the random-word oracle (hit XOR miss, loss check against the revealed word, accents normalized as the keyboard matches them).
+* **[tests/pages/BasePage.js](tests/pages/BasePage.js):** `byTag`, `waitForVisible` (tolerant to duplicate ids during screen transitions), `labelOf` (Compose button text lives in an id-less child), `scrollUntilVisible` for `LazyColumn` rows.
+* **[tests/services/SupabaseService.js](tests/services/SupabaseService.js):** read-only REST checks with the anon key — only what row-level security grants to `anon`.
+* **[tests/support/apk.js](tests/support/apk.js):** APK naming contract with the app's repository, cumulative request ranges (`T-001..T-005+T-008`), manifest hash, `run-as` check that the app's storage is empty after install.
+* **[tests/support/errorHandler.js](tests/support/errorHandler.js) + [failureArtifacts.js](tests/support/failureArtifacts.js):** classification, per-session `failures.jsonl`, `last-failure.log`, screenshot and `page-source.xml` with a too-small-dump warning.
+* **[tests/support/device.js](tests/support/device.js):** network and clock control that switches technique on a real phone (per-app firewall chain instead of turning Wi-Fi off, `cmd alarm set-time` instead of root `date`).
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    subgraph "Run lifecycle"
+        CFG[wdio.android.conf.js] --> PREP[onPrepare: db check → APK select · SHA-256 · install · wipe]
+        PREP --> BS[beforeScenario: clearApp → launch → Home / Offline]
+        BS --> AS[afterScenario: artifacts · restore network / clock]
+    end
+
+    subgraph "Test layer"
+        FEAT[features/*.feature] --> STEPS[steps: assertions]
+        STEPS --> POM[Page Objects: Home · Game · Result · Points · Offline]
+        POM --> BASE[BasePage: resource-id selectors]
+        STEPS --> SVC[SupabaseService: read-only config tables]
+    end
+
+    subgraph "System under test"
+        BASE -->|UiAutomator2| APP[Android app: Kotlin + Compose]
+        APP -->|RPCs, RLS| DB[(Supabase dev)]
+        SVC -->|REST, anon key| DB
+    end
+
+    subgraph "Failure observability"
+        AS --> CLS[classifier: 8 categories + discovered]
+        AS --> ART[tests/reports/SESSION_LABEL: jsonl · log · png · page-source.xml]
+    end
+```
+
+The app, the database and this suite live in three repositories that talk through request queues in their `.agents/ROADMAP.md`: the app asks for a validation (`T-NNN`), the suite reports a finding (`A-NNN`) and asks the app for a fix (`Q-NNN`) or the database for test data (`S-NNN`).
+
+---
+
+## 🧪 Test Distribution
+
+| Feature | Scope | Tests |
+| :--- | :--- | :---: |
+| `tests/features/1.home.feature` | new guest: title, guest label, level / points / points missing from `level_config`, entry buttons | 1 |
+| `tests/features/2.game.feature` | new game (category, errors, hidden word, keyboard), hit XOR miss, loss with the revealed word, hint confirm / cancel, resume after leaving | 6 |
+| `tests/features/3.levels.feature` | every level with threshold, word mix and state; "how to earn points" from the rules; back to Home | 1 |
+| `tests/features/7.offline.feature` | no connection → offline screen; connection back + retry → Home (`@offline`, network always restored) | 1 |
+| **Total** | **Home · Game · Points and levels · Offline** | **9** |
+
+Winning, the score breakdown and the level-up screen need a known word; they wait for fixed test data requested from the database repository (`S-001`). The scenario-by-scenario inventory and the coverage matrix live in [`.agents/PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md).
+
+---
+
+## 🩺 Failure Diagnostics
+
+Every failed scenario writes, under `tests/reports/<SESSION_LABEL>/` (one folder per run, so concurrent runs never collide):
+
+| Artifact | Content |
+| :--- | :--- |
+| `last-failure.log` / `failures.log` | category, message, screenshot path, page-source path and size (flagged when under 1.5 KB) |
+| `failures.jsonl` | one JSON record per failure of the run |
+| `<scenario>.png` · `<scenario>.page-source.xml` | screenshot and UiAutomator2 tree at the moment of failure |
+| `apk-used.json` | the build under test: name, requests covered, SHA-256, `versionName` |
+
+`tests/reports/error-categories.json` keeps auto-discovered categories across runs: the same normalized error shape always gets the same name, and a shape that repeats is promoted to a rule. Diagnosis order: log → category → dump → screenshot.
+
+---
+
+## ⚙️ Getting Started
+
+**Prerequisites:** Node 18+, Android SDK platform-tools (`adb`), a device or emulator with USB debugging, Java 17+ for the Appium driver.
+
+```bash
+git clone https://github.com/Kal9941/appium-jogo-forca.git
+cd appium-jogo-forca
+npm ci
+```
+
+Create `env.local.json` (git-ignored) with the database the app points to:
+
+```json
+{ "supabase": { "url": "https://<project>.supabase.co", "anonKey": "<anon key>" } }
+```
+
+Drop the build under test in `docs/apk/` as `T-NNN_YYYYMMDD-HHmm.apk` with its SHA-256 line in `docs/apk/MANIFEST.md`.
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run db:check` | the database is reachable and anonymous sign-ins are on |
+| `npm test` | the whole suite (one worker, one Appium session on port 4723) |
+| `npm run test:spec -- tests/features/2.game.feature:20` | one scenario by line |
+| `DEVICE_UDID=<serial> npm test` | run on another device without editing `env.json` |
+| `APK=T-017 npm test` | the newest build that covers request `T-017` |
+| `APK_ALREADY_INSTALLED=1 npm test` | debug the suite against the installed app (result not traceable to a build) |
+| `npm run report:allure:generate` · `report:allure:open` | Allure report from the accumulated results |
+| `npm run docs:lint` | validate `.agents/` (hot/cold rules) |
+
+---
+
+## 🔄 CI/CD
+
+No CI yet: the suite needs an Android device and the live `dev` database, so it runs locally on a dedicated emulator or a USB device. A hosted emulator job is on the roadmap.
+
+---
+
+## 🤖 AI Agent Governance (`.agents/`)
+
+AI coding agents work on this repository under the [Agents Context Framework](https://github.com/Kal9941/agents-context-framework): rules, system facts, backlog and history live in four files, each split into a hot part read at every session start and a cold part opened on demand.
+
+| File | Holds |
+| :--- | :--- |
+| [`AGENTS.md`](.agents/AGENTS.md) | operating rules with stable anchors (`[R-*]`): test by id never by screenshot, no mocks, evidence before any fix, a diagnostic budget, 2× isolated runs |
+| [`PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md) | architecture, error categories, the scenario inventory and the coverage matrix |
+| [`ROADMAP.md`](.agents/ROADMAP.md) | backlog (P0–P2), findings and the queue of test requests from the app |
+| [`LOGS.md`](.agents/LOGS.md) | what was validated and delivered |
+
+Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `pre-commit`; `.claude/skills/monitor-pedidos` watches the request queues of the three repositories. `npm run docs:lint` checks the structure.
+
+---
+
+## 🔮 Roadmap
+
+* [x] **Framework:** WebdriverIO + Cucumber + UiAutomator2, APK contract, classifier, real-database check.
+* [x] **R1 coverage, first pass:** Home, Game (hit/miss, loss, hints, resume), Points and levels, Offline.
+* [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — after the database's fixed test data (`S-001`).
+* [ ] **Dedicated emulator** with São Paulo time zone and fixed DNS, then a hosted emulator CI job.
+* [ ] **R2 / R3 coverage** as the app ships login, nickname, word of the day, rankings and offline practice.
+
+---
+
+## 👤 Author
+
+**Klismam Monteiro** — QA Automation Engineer
+* **LinkedIn:** [klismam-monteiro](https://www.linkedin.com/in/klismam-monteiro-17bb37201)
+* **GitHub:** [@Kal9941](https://github.com/Kal9941)
+* **Email:** [klismammonteiro1994@gmail.com](mailto:klismammonteiro1994@gmail.com)
+
+**License:** distributed under the MIT License — see [LICENSE](LICENSE).

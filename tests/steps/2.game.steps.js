@@ -1,0 +1,196 @@
+import { Given, When, Then } from '@wdio/cucumber-framework'
+import { expect, driver } from '@wdio/globals'
+import { GamePage, GAME, HINT_DIALOG } from '../pages/GamePage.js'
+import { HomePage, HOME } from '../pages/HomePage.js'
+import { ResultPage, RESULT } from '../pages/ResultPage.js'
+import { SupabaseService } from '../services/SupabaseService.js'
+
+const game = () => new GamePage(driver)
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('')
+// Least frequent letters in Portuguese first, so 2.3 reaches the loss quickly and practically never wins.
+const RARE_FIRST = 'kwyxqjzhfgvbpdlctmnusrioea'.split('')
+
+// "Ação-Já" → "ACAO-JA": the keyboard matches letters without accents (db §6 D-13).
+const normalize = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+
+// Snapshot of what identifies the game on screen.
+async function snapshot() {
+  return {
+    category: await game().textOf(GAME.category),
+    word: await game().wordDescription(),
+    errorsLeft: await game().errorsLeft(),
+  }
+}
+
+// ---- shared
+
+When('the player starts a game', async function () {
+  await new HomePage(driver).tapPlay()
+  await game().waitUntilLoaded()
+  this.game = await snapshot()
+  this.guesses = []
+})
+
+When('the player guesses the letters {string}', async function (letters) {
+  for (const letter of letters.split(',').map((l) => l.trim())) {
+    this.guesses.push(await game().guess(letter))
+  }
+})
+
+Then('every guessed key is disabled', async function () {
+  expect(this.guesses.length).toBeGreaterThan(0)
+  for (const { letter } of this.guesses) expect(await game().keyEnabled(letter)).toBe(false)
+})
+
+Then('no hint has been shown yet', async () => {
+  expect(await game().textOf(GAME.hintLabel)).toBe('Dicas')
+  expect(await game().textOf(GAME.hintEmpty)).toBe('Peça uma dica se travar.')
+  expect(await game().count(GAME.hint(0))).toBe(0)
+})
+
+Then('the game (still )shows every error left', async () => {
+  const { max_errors: max } = await SupabaseService.gameRules()
+  expect(await game().textOf(GAME.errorsLeft)).toBe(`${max} erros restantes`)
+  expect(await game().attribute(GAME.hangman, 'content-desc')).toBe(`Boneco com ${max} partes restantes`)
+})
+
+// ---- 2.1 A new game shows the category, every error left, the hidden word and no hints
+
+Then('the game screen shows the title and the player\'s level', async () => {
+  const [first] = await SupabaseService.levelConfig()
+  expect(await game().textOf(GAME.title)).toBe('Partida')
+  expect(await game().textOf(GAME.level)).toBe(`Nível ${first.level} · 0 pts`)
+})
+
+Then('the game shows one of the categories of the word pool', async function () {
+  const names = await SupabaseService.categoryNames()
+  const category = this.game.category.replace(/^Categoria: /, '')
+  expect(this.game.category).toMatch(/^Categoria: /)
+  expect(names).toContain(category)
+})
+
+Then('the word is fully hidden', async function () {
+  // Nothing revealed yet: every group of the description is a hidden run (a hyphen or space may separate
+  // runs), never a revealed letter.
+  expect(this.game.word).toMatch(/^Palavra: /)
+  const revealed = this.game.word.replace(/^Palavra: /, '').split(', ').filter((part) => /^\p{L}$/u.test(part))
+  expect(revealed).toEqual([])
+  expect(GamePage.hiddenCount(this.game.word)).toBeGreaterThan(0)
+})
+
+Then('every key of the keyboard is enabled', async () => {
+  for (const letter of ALPHABET) expect(await game().keyEnabled(letter)).toBe(true)
+})
+
+// ---- 2.2 Each guessed letter disables its key and either reveals letters or costs one error
+
+Then('each guess either revealed letters or cost exactly one error', async function () {
+  for (const g of this.guesses) {
+    expect(g.ended).toBe(false)
+    const hit = g.errorsAfter === g.errorsBefore && g.hiddenAfter < g.hiddenBefore
+    const miss = g.errorsAfter === g.errorsBefore - 1 && g.hiddenAfter === g.hiddenBefore
+    expect({ letter: g.letter, hitXorMiss: hit !== miss }).toEqual({ letter: g.letter, hitXorMiss: true })
+  }
+})
+
+// ---- 2.3 Running out of errors loses the game and reveals the word with no points
+
+When('the player keeps guessing letters until the game is over', async function () {
+  for (const letter of RARE_FIRST) {
+    const outcome = await game().guess(letter)
+    this.guesses.push(outcome)
+    if (outcome.ended) break
+  }
+  await new ResultPage(driver).waitUntilLoaded()
+})
+
+Then('the result screen says the game was lost with 0 points', async function () {
+  const result = new ResultPage(driver)
+  expect(await result.textOf(RESULT.title)).toBe('Não foi dessa vez')
+  expect(await result.textOf(RESULT.wordLabel)).toBe('O boneco sumiu. A palavra era')
+  expect(await result.textOf(RESULT.total)).toBe('0')
+  expect(await result.textOf(RESULT.totalLabel)).toBe('Pontos desta palavra')
+  // Win-only rows are absent on a loss.
+  expect(await result.count(RESULT.base)).toBe(0)
+  expect(await result.count(RESULT.bonus)).toBe(0)
+})
+
+Then('the revealed word contains every letter that hit and none that missed', async function () {
+  const { max_errors: max } = await SupabaseService.gameRules()
+  const word = normalize(await new ResultPage(driver).textOf(RESULT.word))
+  expect(word.length).toBeGreaterThan(0)
+  // The guess that ended a lost game is the last miss.
+  const misses = this.guesses.filter((g) => g.ended || g.errorsAfter < g.errorsBefore).map((g) => g.letter.toUpperCase())
+  const hits = this.guesses.filter((g) => !g.ended && g.errorsAfter === g.errorsBefore).map((g) => g.letter.toUpperCase())
+  expect(misses.length).toBe(max)
+  for (const letter of misses) expect({ letter, inWord: word.includes(letter) }).toEqual({ letter, inWord: false })
+  for (const letter of hits) expect({ letter, inWord: word.includes(letter) }).toEqual({ letter, inWord: true })
+})
+
+Then('the result screen shows the category of the game', async function () {
+  expect(await new ResultPage(driver).textOf(RESULT.category)).toBe(this.game.category)
+})
+
+When('the player goes back home from the result screen', async () => {
+  await new ResultPage(driver).tapHome()
+})
+
+Then('the home screen still shows 0 points', async () => {
+  const home = new HomePage(driver)
+  await home.waitUntilLoaded()
+  expect(await home.textOf(HOME.points)).toBe('0 pts')
+})
+
+// ---- 2.4 Confirming a hint shows the first hint without spending an error
+
+When('the player opens the hint dialog', async () => {
+  await game().openHintDialog()
+})
+
+Then('the hint dialog asks to spend the hint cost', async () => {
+  const { hint_cost: cost } = await SupabaseService.gameRules()
+  expect(await game().textOf(HINT_DIALOG.title)).toBe(`Usar uma dica por ${cost} pontos?`)
+  expect(await game().labelOf(HINT_DIALOG.confirm)).toBe('Usar dica')
+  expect(await game().labelOf(HINT_DIALOG.cancel)).toBe('Agora não')
+})
+
+When('the player confirms the hint', async () => {
+  await game().tap(HINT_DIALOG.confirm)
+  await game().waitForGone(HINT_DIALOG.title)
+})
+
+Then('the first hint is shown as hint 1 of the level\'s maximum', async () => {
+  const [first] = await SupabaseService.levelConfig()
+  expect((await game().textOf(GAME.hint(0))).length).toBeGreaterThan(0)
+  expect(await game().textOf(GAME.hintLabel)).toBe(`Dica 1 de ${first.max_hints}`)
+  expect(await game().count(GAME.hintEmpty)).toBe(0)
+})
+
+// ---- 2.5 Cancelling the hint dialog shows no hint
+
+When('the player cancels the hint', async () => {
+  await game().tap(HINT_DIALOG.cancel)
+})
+
+Then('the hint dialog is closed', async () => {
+  await game().waitForGone(HINT_DIALOG.title)
+  expect(await game().count(HINT_DIALOG.title)).toBe(0)
+})
+
+// ---- 2.6 Leaving a game and playing again resumes the same game
+
+When('the player leaves the game and plays again', async () => {
+  await game().tapBack()
+  const home = new HomePage(driver)
+  await home.waitUntilLoaded()
+  await home.tapPlay()
+  await game().waitUntilLoaded()
+})
+
+Then('the same game is resumed with its category, word and errors left', async function () {
+  const last = this.guesses[this.guesses.length - 1]
+  const resumed = await snapshot()
+  expect(resumed.category).toBe(this.game.category)
+  expect(resumed.errorsLeft).toBe(last.errorsAfter)
+  expect(GamePage.hiddenCount(resumed.word)).toBe(last.hiddenAfter)
+})

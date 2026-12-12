@@ -1,0 +1,34 @@
+{
+  "name": "appium-jogo-forca",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end Appium suite (Android, UiAutomator2) of the hangman game app-jogo-forca against the real Supabase dev database",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "wdio run wdio.android.conf.js",
+    "test:spec": "wdio run wdio.android.conf.js --spec",
+    "driver:install": "appium driver install uiautomator2",
+    "db:check": "node scripts/check-db.mjs",
+    "report:allure:generate": "allure generate tests/reports/allure-results --output tests/reports/allure-report --clean",
+    "report:allure:open": "allure open tests/reports/allure-report",
+    "docs:lint": "node .agents/lint-agents.js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.2.1",
+    "@wdio/allure-reporter": "^10.0.1",
+    "@wdio/appium-service": "^10.0.1",
+    "@wdio/cli": "^10.0.1",
+    "@wdio/cucumber-framework": "^10.0.1",
+    "@wdio/json-reporter": "^10.0.1",
+    "@wdio/local-runner": "^10.0.1",
+    "@wdio/spec-reporter": "^10.0.1",
+    "allure-commandline": "^2.46.1",
+    "appium": "^3.8.0",
+    "appium-uiautomator2-driver": "^8.7.0",
+    "expect-webdriverio": "^8.0.0-alpha.3",
+    "webdriverio": "^10.0.1"
+  }
+}

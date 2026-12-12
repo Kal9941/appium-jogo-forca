@@ -1,0 +1,10 @@
+node_modules/
+env.local.json
+tests/reports/
+allure-results/
+allure-report/
+docs/apk/*.apk
+.env
+
+# Agent session artifacts
+.claude/settings.local.json
