@@ -7,7 +7,7 @@
 - **9 scenarios** (1.1 · 2.1–2.6 · 3.1 · 7.1) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`: all 9 (mine, new scenarios awaiting the operator's sign-off; each green 2x isolated on 2026-12-12). `@skip`: none.
 - **Device for now (operator, 2026-12-12):** the operator's phone over **USB** (`DEVICE_UDID=<usb-serial>`, app dev already installed, `APK_ALREADY_INSTALLED=1`) until the AVD (`P0-02`) and the first `docs/apk/` APK exist — so no result is recordable in a `T-NNN` yet.
 - **Queues:** `T-NNN` received (§6) none · `Q-NNN` sent (app §7) none · `S-NNN` sent (db §6): `S-001` open (known test words + level-up profile) · findings `A-NNN` (§4) none.
-- **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 `@wip` scenarios + README), no remote yet — push pending.
+- **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 `@wip` scenarios + README); remote `origin` = github.com/Kal9941/appium-jogo-forca (public).
 
 ---
 
