@@ -41,6 +41,7 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 | Session start | `[R-REQSENT]`: re-read on disk the status of what **I** asked — `Q-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §7 and `S-NNN` in `bd-jogo-forca/.agents/ROADMAP.md` §6; a `done` item means a scenario to re-run. Never from session memory. |
 | Start of any turn that writes or runs tests | `[R-ONLY]` (§1.6): `grep -rn "@wip\|@skip" tests/features` — my own isolation already signed off → remove it **this turn**; someone else's → point it out, never remove. |
 | Before installing/updating the app or recording a `T-NNN` result | `[R-APK]` (§9): test **only** the immutable APK in `docs/apk/` (`T-NNN_YYYYMMDD-HHmm.apk`, deposited by the app's session) — never Gradle's `build/outputs`; install **once** per run (`onPrepare`), never mid-scenario. The result cites the APK used. |
+| Before running **any** test | `[R-SCOPE]` (§1.3): test **only** what was requested — a `T-NNN` from the app or an explicit request from the operator — and only the scenarios that request maps to. **Regression (the whole suite, or scenarios beyond the request) only with the operator's express approval**, asked through `[R-ASK]` before running; a `T-NNN` that touches many screens is not an approval. |
 | Before running anything on the device | `[R-RUN]` + `[R-MULTI]`: the emulator and Appium port 4723 are a single resource. Busy port or another session on the device → stop and warn, never kill someone else's process. Run **only** the scenario in play (`--spec <file>.feature:<line>`), never the whole suite without an explicit regression request. |
 | Before writing or adjusting any scenario | `[R-REALAPI]`: validate against the **real `dev` database** and the real APK; this suite **has no mocks** (§3.3). Database unreachable → stop and warn (`db_unavailable`), never work around it. |
 | Writing any assertion | `[R-ID]` (§3.5): **a component is tested by its id** (`testTag` → `resource-id`: existence, `text`, `enabled`/`checked`/`selected`, `bounds`), **never by screenshot**. Screenshot only when I cannot see what happened or must check something visual (color, contrast, overlap, the hangman drawing) — then it is evidence I read, never the assertion. |
@@ -98,7 +99,8 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 | Reading/searching without a hypothesis | 5 to 8 calls per turn | stop, report and align |
 | Scenario unreachable through the UI, app or infra | — | question feasibility and suggest removal/redesign |
 
-### 1.3 Execution `[R-RUN]`
+### 1.3 Execution `[R-RUN]` / `[R-SCOPE]`
+- **Scope (operator, 2026-12-13):** only what the app (`T-NNN`) or the operator asked; each item runs only its mapped scenario(s), isolated (`--spec <file>.feature:<line>`). Re-running existing scenarios of a `T-NNN` on its APK = one isolated run per mapped scenario, never the whole suite. Whole suite / scenarios outside the request = regression → ask first (`[R-ASK]`), run only after an express "yes". Lesson 2026-12-13: `T-001` was validated with an unapproved full run — not again.
 - **New scenario:** run only it **2x** (`npm run test:spec -- tests/features/<file>.feature:<line>`) before the file; the whole suite only on an explicit regression request.
 - After the turn: no residual process (Appium on 4723, `node`, an emulator **I** started). Emulator always with timezone and DNS (§9).
 
@@ -182,6 +184,8 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 | Supabase dashboard (dev) | confirm server state behind a scenario |
 | `npm run db:check` | dev database reachable + anonymous sign-ins on (same check as `onPrepare`) |
 | `adb shell uiautomator dump` + `adb shell input tap` | quick dump/navigation without an Appium session (tags show as `resource-id`; state descriptions do not) |
+| `driver.getLogs('logcat')` | the app's log inside a step; each call returns the lines since the last one (call once before the action to clear) — used for `T-006` (2026-12-14) |
+| `driver.getCurrentPackage()` | system UI in front (Google sheet = `com.google.android.gms`); dismiss with `driver.back()` |
 | `.agents/package.json` (`type: commonjs`) | keeps `lint-agents.js` CommonJS under the root `"type": "module"` (2026-12-12) |
 
 ### 2.3 Failure signatures
@@ -190,6 +194,10 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 | `INSTALL_FAILED_USER_RESTRICTED` while creating the session | HyperOS blocks `adb install` over wifi → USB (§10) |
 | `wait_timeout` on a Home tag, dump only `com.android.systemui`/`com.miui.aod` | phone screen dozing/locked (§10) |
 | app on the Offline screen right after launch; `logcat -s Forca`: `signInAnonymously -> offline (~100 ms)` | the device has no network (§10) |
+| `home_card_progress` timeout, dump has `home_button_retry`; logcat `signInAnonymously -> contract over_request_rate_limit` | `dev` anonymous sign-in rate limit (each scenario = 1 new guest); now 300/hour (`S-002`, 2026-12-13) — wait, never work around |
+| same Home timeout; logcat `select profiles -> offline (~17 s)` | phone network blip, not the app — one re-run (2026-12-13) |
+| `restoreNetwork failed … sUidOwnerMap does not have entry` in `afterScenario` (phone) | harmless: the step already restored the app's network; the second restore finds no entry |
+| `apk_missing: … has no SHA-256 in MANIFEST.md` | `apk.js` reads both the one-line and the `publish-apk.sh` block format (2026-12-13); a real miss = no trail |
 | `Step "…" is not defined` (only in the wdio JSON report; no failure artifacts) | Gherkin text differs from the step expression — undefined steps never reach `afterScenario.result.error` |
 
 <!-- QA -->
@@ -206,6 +214,9 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 - **Anti-guess:** after `NoSuchElement`, first confirm in the `page-source` that the right **screen** was open (dialog on top? app in background?), then check the tag in the inventory.
 - Dialogs/sheets render in a separate window: their tags exist only if the app applied `testTagsAsResourceId` there (app §8).
 - Rows below the fold exist only after scrolling (`LazyColumn`).
+- 2026-12-13: notices (`notice_*`) carry the tag on a container and the text in a child `TextView` → read with `labelOf`, like buttons (`textOf` returns `""`).
+- 2026-12-14: a toggle's `checked` may live on the row, not the switch (`settings_row_dark`, app §10.9, `Q-002`) — check `checkable="true"` on the node before reading `checked`, or the "off" assertion is vacuous.
+- 2026-12-14: a button that leaves a loading state recomposes (stale element in `labelOf`) → poll its label until it settles (`waitUntil`), then assert.
 
 ### 3.6 Anti-false-positive `[R-AFP]`
 - Game assertions check state by id: errors left, revealed letters, key enabled/disabled, score and level texts — and, when the round ends, the server state (game status) when a service read exists.
@@ -215,6 +226,10 @@ Operational discipline checklist, valid for **every** turn, even when the reques
 ## 4. System heuristics `[R-UI]`
 ### 4.1 Game screen
 - 2026-12-12: a used key exposes only `enabled="false"` (its "certa"/"errada" state description is not in the dump) → read hit/miss from `game_text_errors_left` and the word's content-desc. The content-desc groups hidden runs (`Palavra: 1 letra oculta, A, 1 letra oculta, O`) → the hidden count is the **sum** of every group (`GamePage.hiddenCount`).
+
+### 4.2 Account / QA login
+- 2026-12-13: a QA launch command (`qa_email`/`qa_password`/`qa_guest`, `launchWithExtras`) restarts the task (sign out → sign in): wait for the target Home state (e.g. `99 pts`) before any tap, or the game screen is recreated mid-action.
+- `qa_reset_player` (`QaAccountService`) is the suite's only HTTP write, on the QA account only; credentials in `env.local.json` `qa.*`, test-only password (`adbd` logs the extras).
 
 ## 5. Reports and error strategy `[R-ERR]`
 - Per-session reports in `tests/reports/<SESSION_LABEL>/` (`failures.jsonl`, `last-failure.log`, `*.page-source.xml`, screenshots); `errorHandler` categories in `tests/reports/error-categories.json` (append-only); a new category found is promoted after it repeats.
@@ -232,7 +247,7 @@ One monospaced code block, read on the spot: `BACKLOG` (`ROADMAP.md` §2) · `RE
 
 ## 9. Integration with the app and the db
 - **`[R-REALAPI]`:** real APK + real `dev` database; check the database is reachable (REST endpoint) before a run, not memory.
-- **`[R-APK]`:** only immutable APKs in `docs/apk/` (`T-NNN[+T-MMM|T-AAA..T-ZZZ]_YYYYMMDD-HHmm.apk`, never overwritten or deleted, `.apk` not in git), trail in `docs/apk/MANIFEST.md` (written by the app's session). Install once per run with `adb install -r -d`. No APK for a request → `blocked: no APK for T-NNN`.
+- **`[R-APK]`:** only immutable APKs in `docs/apk/` (`T-NNN[+T-MMM|T-AAA..T-ZZZ]_YYYYMMDD-HHmm.apk`, never overwritten or deleted, `.apk` not in git), trail in `docs/apk/MANIFEST.md` (written by the app's session). Install once per run with `adb install -r -d`. No APK for a request → `blocked: no APK for T-NNN`. Counterpart on the app side (app `[R-APKUPDATE]`, `T-002`, 2026-12-13): every app update that adds a feature or permission requested by a `Q-NNN` or by the operator ships its own APK + `T-NNN`; the run picks it with `APK=T-NNN` (`tests/support/apk.js`, SHA-256 checked against the `MANIFEST.md` block) — never a Gradle build or an older APK. `APK=T-NNN` picks the newest build covering ≤ NNN (builds are cumulative: `T-006` contains `T-005`); cite the APK actually installed.
 - **`[R-APPREQ]` — `T-NNN` queue (§6 of `ROADMAP.md`):** handled automatically on arrival: `in triage` → route (`[R-ROUTE]`) → scenario `@wip` → run 2x isolated → `passed on YYYY-MM-DD (scenario N.M, APK …)` | `failed: A-NNN` (finding in §4 + `Q-NNN` to the app) | `blocked: reason`. Never `passed` without the 2x isolated run against the real app and db. I never edit the app's or db's items, only my own `Q`/`S`, always additive.
 - **Queue pairs (prefix = origin → receiver, queue in the receiver):** `T-NNN` app → suite (here, §6) · `Q-NNN` suite → app (app §7) · `S-NNN` suite → db (db §6) · `F-NNN`/`B-NNN` are between app and db. `A-NNN` is a finding, not a request.
 - **Entry format (`Q`/`S` I open, `T` I receive):** `- **ID:**` · `- **Date / origin:**` (`A-NNN`, scenario) · `- **Request:**` / `- **What changed:**` · `- **Validate:**` (T) · `- **Status:**`. `T` statuses (mine): `open | in triage | running | passed on … | failed: A-NNN | blocked: reason`.
@@ -255,8 +270,9 @@ One monospaced code block, read on the spot: `BACKLOG` (`ROADMAP.md` §2) · `RE
 | Home (guest) | `1.home.feature` (planned) |
 | Game (keyboard, hints, hangman, win/lose) | `2.game.feature` (planned) |
 | Points and levels | `3.levels.feature` (planned) |
-| Login, nickname (R2) | `4.account.feature` (planned) |
+| Login (dev QA login, D-36), nickname (R2) | `4.account.feature` |
 | Word of the day (R2) | `5.daily.feature` (planned) |
 | Rankings (R2) | `6.ranking.feature` (planned) |
+| Settings (dark mode, account section, R2) | `8.settings.feature` (account/sign-out flows stay in `4.account.feature`) |
 | Offline (no connection, R3 practice) | `7.offline.feature` (planned) |
 - A request (`T-NNN`, a bug the operator reports) is first located in `PROJECT_CONTEXT.md` §6 (grep by screen/tag); then written in the owning feature at the next free index as `@wip` — never a new feature for one request, never left only as a backlog item.

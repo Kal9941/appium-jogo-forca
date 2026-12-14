@@ -7,7 +7,7 @@
 ![Supabase](https://img.shields.io/badge/Backend-real%20Supabase%20dev-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **9 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
+> **23 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
 
 ---
 
@@ -15,11 +15,11 @@
 
 | Capability | Implementation | Result |
 | :--- | :--- | :--- |
-| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 9 scenarios locate by id only — no XPath, no text lookups |
+| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 23 scenarios locate by id only — no XPath, no text lookups |
 | **Real backend, no mocks** | `SupabaseService` checks the `dev` database (and anonymous sign-ins) before the run and reads `level_config`, `game_rules`, `difficulty_points`, `categories` | Level thresholds, hint cost, error count and the "how to earn points" text are asserted from live data, never from literals |
 | **Oracle for a random word** | The server draws the word, so the game scenarios assert rules that hold for any word | 2.2: every guess is a hit XOR a miss; 2.3: misses = `max_errors` (5) and the revealed word contains every hit and none of the misses |
 | **Hermetic state** | `mobile: clearApp` + relaunch before every scenario → a brand-new anonymous guest | Every scenario starts at level 1 with 0 points (asserted in 1.1, 2.1 and 3.1) |
-| **Repeatability gate** | A new scenario runs 2× isolated before it counts | 9/9 scenarios green twice on a real Android 16 device (2026-12-12) |
+| **Repeatability gate** | A new scenario runs 2× isolated before it counts | every scenario green twice on a real Android 16 device, each on the request's published APK (`T-001`…`T-006`, 2026-12-13/14) |
 | **Traceable builds** | Only immutable `T-NNN_YYYYMMDD-HHmm.apk` builds, SHA-256 checked against `docs/apk/MANIFEST.md`, installed once per run | A build without a manifest line or with a different hash stops the run as `apk_missing` |
 | **Failure triage** | 8-category classifier + auto-discovered categories, screenshot and UI dump per failure | A timeout whose 48 KB dump held only system UI pointed to a locked screen, not to the app |
 | **AI agent governance** | [Agents Context Framework](https://github.com/Kal9941/agents-context-framework) hot/cold memory in `.agents/` | Request queues with the app (`T`/`Q`) and the database (`S`) repositories, rules with stable anchors |
@@ -156,8 +156,9 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 ## 🔮 Roadmap
 
 * [x] **Framework:** WebdriverIO + Cucumber + UiAutomator2, APK contract, classifier, real-database check.
-* [x] **R1 coverage, first pass:** Home, Game (hit/miss, loss, hints, resume), Points and levels, Offline.
-* [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — fixed words ready on the database (`S-001`); waiting for the app's email test login (R2-01).
+* [x] **R1 coverage, first pass:** Home, Game (hit/miss, loss, hints, resume after leaving and after an app kill), Points and levels, Offline (on launch and on starting a game).
+* [x] **R2 first pass:** dev QA login, Settings (dark mode), account and sign-out, Google sheet cancel log.
+* [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — now reachable through the QA login and the fixed database words (`S-001`).
 * [ ] **Dedicated emulator** with São Paulo time zone and fixed DNS, then a hosted emulator CI job.
 * [ ] **R2 / R3 coverage** as the app ships login, nickname, word of the day, rankings and offline practice.
 

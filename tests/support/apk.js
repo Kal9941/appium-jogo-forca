@@ -1,7 +1,7 @@
 // Selection and installation of the APK under test (AGENTS.md `[R-APK]`). Contract with the app's session
 // (app AGENTS.md `[R-APK]`): `scripts/publish-apk.sh` drops IMMUTABLE builds into `app.apkDir` named
-// `T-NNN[+T-MMM|T-AAA..T-ZZZ]_YYYYMMDD-HHmm.apk` and writes one line per build to `MANIFEST.md` with its
-// SHA-256 in backticks. The suite installs only at the start of a run (`onPrepare`), never mid-scenario,
+// `T-NNN[+T-MMM|T-AAA..T-ZZZ]_YYYYMMDD-HHmm.apk` and writes one block per build to `MANIFEST.md` with its
+// SHA-256 (see `verifyManifest`). The suite installs only at the start of a run (`onPrepare`), never mid-scenario,
 // and never reads Gradle's `build/outputs` (it can be rewritten at any time).
 import {
   existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync,
@@ -60,8 +60,17 @@ export function selectApk(request = process.env.APK) {
 export function verifyManifest(apk, dir = env.app.apkDir) {
   const manifest = path.join(dir, 'MANIFEST.md')
   if (!existsSync(manifest)) throw new Error(`apk_missing: ${manifest} not found — build without a trail`)
-  const line = readFileSync(manifest, 'utf-8').split(/\r?\n/).find((l) => l.includes(apk.name))
-  const expected = line && /`([0-9a-f]{64})`/.exec(line)?.[1]
+  // Two accepted shapes: one line with the name and the SHA-256 in backticks, or the block the app's
+  // scripts/publish-apk.sh writes (`## <name>` heading … `- SHA-256: <hex>` before the next heading).
+  const lines = readFileSync(manifest, 'utf-8').split(/\r?\n/)
+  const line = lines.find((l) => l.includes(apk.name) && /`[0-9a-f]{64}`/.test(l))
+  let expected = line && /`([0-9a-f]{64})`/.exec(line)?.[1]
+  if (!expected) {
+    const start = lines.findIndex((l) => l.trim() === `## ${apk.name}`)
+    const end = start < 0 ? -1 : lines.findIndex((l, i) => i > start && l.startsWith('## '))
+    const block = start < 0 ? [] : lines.slice(start + 1, end < 0 ? undefined : end)
+    expected = block.map((l) => /^- SHA-256:\s*`?([0-9a-f]{64})`?\s*$/.exec(l)?.[1]).find(Boolean)
+  }
   if (!expected) throw new Error(`apk_missing: ${apk.name} has no SHA-256 in MANIFEST.md — build without a trail`)
   const actual = createHash('sha256').update(readFileSync(apk.path)).digest('hex')
   if (actual !== expected) throw new Error(`apk_missing: SHA-256 of ${apk.name} differs from MANIFEST.md (file changed?)`)

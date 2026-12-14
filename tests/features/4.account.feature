@@ -1,0 +1,79 @@
+Feature: Account
+  The dev QA login (app D-36, `T-003`): launch extras sign the allow-listed QA account in, or start a fresh
+  guest. The QA account's state is arranged with `qa_reset_player` (db S-001) before each scenario uses it.
+
+  Scenario: 4.1 Launching with the QA login shows the QA account's level and points
+    Given the QA account has 99 points
+    When the app is launched with the QA login
+    Then the home screen shows the QA account's level and 99 points
+
+  Scenario: 4.2 The QA account's first game is the first fixed test word
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    When the player starts a game
+    Then the game shows the test category and a five-letter hidden word
+    When the player guesses the letters "B,L"
+    Then each guess revealed letters without costing an error
+
+  Scenario: 4.3 Relaunching with the QA guest extra starts a fresh guest
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    When the app is relaunched with the QA guest extra
+    Then the home screen shows a guest with 0 points
+
+  Scenario: 4.4 A wrong QA password shows the error notice and continues as a guest
+    When the app is launched with the QA login and a wrong password
+    Then the QA login error notice is shown
+    And the home screen shows a guest with 0 points
+
+  Scenario: 4.5 A signed-in account sees its account only in the settings screen
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    Then the home screen shows no account footer and no Google button
+    When the player opens the points and levels screen
+    Then the points screen shows no account card and no sign-out button
+    When the player goes back from the points screen
+    And the player opens the settings screen
+    Then the settings screen shows the signed-in account and the sign-out button
+
+  Scenario: 4.6 Staying in the sign-out dialog keeps the account
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player taps the sign-out button
+    Then the sign-out dialog asks to confirm
+    When the player chooses to stay
+    Then the sign-out dialog is closed and the account is still signed in
+
+  Scenario: 4.7 Signing out returns to a fresh guest
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player taps the sign-out button
+    And the player confirms the sign-out
+    Then the signed-out notice is shown
+    And the home screen shows a guest with 0 points
+    And the home screen offers the Google sign-in
+
+  @offline
+  Scenario: 4.8 Signing out without a connection keeps the account
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    And the device loses its connection
+    When the player taps the sign-out button
+    And the player confirms the sign-out
+    Then the offline notice is shown
+    And the sign-out dialog is closed and the account is still signed in
+
+  Scenario: 4.9 Dismissing the Google sheet from the home screen keeps the guest and logs the cancel
+    Given the app is open on the home screen
+    When the player opens the Google sign-in from the home screen and dismisses it
+    Then the guest home screen is unchanged with no notice
+    And the app logged the Google sheet cancel

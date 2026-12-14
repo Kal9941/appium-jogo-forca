@@ -9,3 +9,11 @@ Feature: Offline
     Then the offline screen is shown with its title, retry button and footer
     When the connection returns and the player taps retry
     Then the home screen is shown again
+
+  @offline
+  Scenario: 7.2 Starting a game without a connection shows the offline screen and retry opens the game
+    Given the app is open on the home screen
+    When the device loses its connection and the player starts a game
+    Then the offline screen is shown with its title, retry button and footer
+    When the connection returns and the player taps retry
+    Then the game screen is shown

@@ -53,3 +53,11 @@ Feature: Game
     When the player leaves the game and plays again
     Then the same game is resumed with its category, word and errors left
     And every guessed key is disabled
+
+  Scenario: 2.7 Killing the app mid-game and playing again resumes the same game
+    Given the app is open on the home screen
+    And the player starts a game
+    And the player guesses the letters "E"
+    When the app is killed and reopened and the player plays again
+    Then the same game is resumed with its category, word and errors left
+    And every guessed key is disabled

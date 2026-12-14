@@ -4,6 +4,16 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-14 (Testes) · 4.1–4.9, 8.1–8.3 · operator "Aprovo os 12" (pre-commit) · signed off; `@wip` removed. ROADMAP §6 long app lines split into sub-items (wording unchanged), authorized by the operator.
+- 2026-12-14 (Testes) · `A-002` → `Q-002` done · app · inventory §10.9 updated (row carries the dark state, switch visual only); no re-run needed (8.1/8.2 read the row); closed.
+- 2026-12-14 (Testes) · `T-006` · app Google cancel log · items 1–2 passed: 4.9, 8.3 new `@wip`, green 2x on APK `T-006_20261214-0023.apk` (logcat read via Appium `getLogs`); R1 regression not run (operator's decision); closed passed.
+- 2026-12-14 (Testes) · `T-005` · app Settings · items 1–5 passed: 8.1–8.2 new, 4.5–4.8 moved to Settings, `@wip`, green 2x (APKs `T-005`/`T-006`); `A-002` → `Q-002`; R1 regression not run (operator's decision); closed passed.
+- 2026-12-13 (Testes) · `T-004` · app R2 plan 1 Task 3 · items 1, 2, 5 passed (4.5–4.8 `@wip`, green 2x on APK `T-004_20261213-2108.apk`); items 3–4 blocked (Google test user + deterministic guest points; operator: manual for now).
+- 2026-12-13 (Testes) · `T-003` · app D-36 · passed: 4.1–4.4 written `@wip`, green 2x on APK `T-003_20261213-2048.apk`; R1 recheck 11/11 (approved regression); `QaAccountService` + `launchWithExtras` added.
+- 2026-12-13 (Testes) · `A-001` → `S-002` · db · `dev` anonymous sign-in rate limit (30/h) broke 4 R1 re-runs; raised to 300/h; re-runs green, closed.
+- 2026-12-13 (Testes) · `T-002` · app `[R-APKUPDATE]` · passed (docs only): rule acknowledged in `AGENTS.md` §9 `[R-APK]`; no scenario.
+- 2026-12-13 (Testes) · 2.7, 7.2 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-13 (Testes) · `T-001` · app R1-07 · passed: APK `T-001_20261213-1922.apk`; items → 1.1, 3.1, 2.1, 2.2, 2.4/2.5, 2.7 (new), 2.3, 7.2 (new); new ones 2x isolated, all 11 green 1x on the APK; `apk.js` reads the `publish-apk.sh` MANIFEST block format.
 - 2026-12-12 (bootstrap) · 1.1, 2.1–2.6, 3.1, 7.1 · operator "ok" · signed off; `@wip` removed from all 9.
 - 2026-12-12 (bootstrap) · `Q-001` · app · refused: email test login is `P-06`, planned with R2-01; known-word scenarios wait for it or an operator decision.
 - 2026-12-12 (bootstrap) · `S-001` done → `Q-001` · monitor · db delivered QA account + fixed words + `qa_reset_player`; unusable via the app (guest-only R1, no credentials in `env.local.json`) → `Q-001` (dev-only email sign-in hook) opened to the app.

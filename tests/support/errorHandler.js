@@ -9,6 +9,7 @@ import path from 'node:path'
 export const ErrorCategory = {
   DB_UNAVAILABLE: 'db_unavailable',
   APK_MISSING: 'apk_missing',
+  QA_CREDENTIALS_MISSING: 'qa_credentials_missing',
   APP_INSTALL_OR_LAUNCH_FAILURE: 'app_install_or_launch_failure',
   APP_NOT_RESPONDING: 'app_not_responding',
   ELEMENT_NOT_INTERACTABLE: 'element_not_interactable',
@@ -22,6 +23,7 @@ export const ErrorCategory = {
 const RULES = [
   { category: ErrorCategory.DB_UNAVAILABLE, match: /db_unavailable/i },
   { category: ErrorCategory.APK_MISSING, match: /apk_missing/i },
+  { category: ErrorCategory.QA_CREDENTIALS_MISSING, match: /qa_credentials_missing/i },
   { category: ErrorCategory.APP_INSTALL_OR_LAUNCH_FAILURE, match: /session not created|SessionNotCreated|InstallError|INSTALL_FAILED|unable to launch|failed to start|activity.*(not found|does not exist)/i },
   { category: ErrorCategory.APP_NOT_RESPONDING, match: /not responding|\bANR\b|ECONNREFUSED|instrumentation process (is )?not running|has crashed|crashed|proxy.*(died|closed)/i },
   { category: ErrorCategory.ELEMENT_NOT_INTERACTABLE, match: /not interactable|element not visible|is not clickable|obscured|stale element/i },

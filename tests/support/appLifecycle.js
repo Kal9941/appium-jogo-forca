@@ -19,6 +19,17 @@ export async function launchApp(driver) {
   await driver.execute('mobile: activateApp', { appId: env.app.appPackage })
 }
 
+// Starts MainActivity with string extras (`{ qa_email, qa_password }` / `{ qa_guest: 'true' }`, app
+// `PROJECT_CONTEXT.md` §4 D-36). Works cold and on the running app (`singleTop`: `onNewIntent` restarts
+// the task). `adbd` logs the `am start` line with the extras: use test-only credentials.
+export async function launchWithExtras(driver, extras) {
+  await driver.execute('mobile: startActivity', {
+    component: `${env.app.appPackage}/${env.app.appActivity}`,
+    extras: Object.entries(extras).map(([key, value]) => ['s', key, String(value)]),
+    wait: false,
+  })
+}
+
 // Screens the app can settle on after a cold start (app `PROJECT_CONTEXT.md` §10): Home once the guest
 // session and profile load, or Offline when there is no connection. No first-run dialogs exist yet; if
 // the app adds one, dismiss it here (loop with priority over the target screen).
