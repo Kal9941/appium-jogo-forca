@@ -44,7 +44,8 @@ On `Monitor expired after 30m`, re-arm immediately without asking and say so in 
   for T-NNN`) → route to the owning feature (`[R-ROUTE]`) → write/adjust the scenario `@wip` → run 2x isolated against the real app and
   db → `passed on … (scenario N.M, APK …)` or `failed: A-NNN` (finding in §4 + `Q-NNN` to the app, or `S-NNN` to the db for data).
 - **`Q`/`S` answered `done`:** re-run the scenario that motivated it; close the `A-NNN` when it passes. `refused` → read the reason; if it
-  changes coverage, ask the operator (`AskUserQuestion`).
+  changes coverage, ask the operator (`AskUserQuestion`). Either way, add `- **Ack:** YYYY-MM-DD` to the `Q`/`S` block once handled (`[R-QUEUE]`).
+- **Archiving:** a closed `T-NNN` here with the app's `Ack` leaves §6 for 1 line in `LOGS.md` §1 (`[R-QUEUE]`).
 - Needs a product decision or the operator's sign-off → ask, leave the item `in triage` with the question in its block.
 
 ## 4. Limits
