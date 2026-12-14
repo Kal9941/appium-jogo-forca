@@ -30,6 +30,7 @@
 ---
 
 ## 3. Operator decisions
+- 2026-12-14 (`T-008`): the QA account always uses an obvious test nickname (`qa_teste_<6>`, `freeNickname`), never a real name — it shows in the `dev` ranking; Google link of a guest **with** points (D-34) stays manual; 4.11 may leave the app signed in to the device's Google account (the next scenario's reset clears it).
 - 2026-12-13: `[R-SCOPE]` — test only what the app (`T-NNN`) or the operator requests; regression (whole suite) only with the operator's express approval.
 - 2026-12-12: after `Q-001` was refused, wait for the app's R2-01 (`P-06` email test login) for the known-word scenarios (win, score, level up, accents); no workaround, no non-deterministic win scenario.
 - 2026-12-12: test only what the app already delivered (R1); run on the operator's phone over USB until the AVD exists.
@@ -74,6 +75,7 @@
   - (4) D-34: sign out → as the new guest play one word → `home_button_google` with the same Google account → `account_dialog` with the guest's points in the body; `account_button_cancel` keeps the guest; repeat → `account_button_confirm` → the Google account's points return.
   - (5) If allowed by the device: no network → "Sair" → offline notice, still signed in. If the sheet does not open or errors, report the Logcat line `Forca: google credential -> <Exception> (<type>)` (Android OAuth client/SHA-1 or test-user setup).
 - **Status:** blocked: items 3–4 (Google link, D-34) — need a Google test user on the device and a deterministic way to give a guest points (a guest earns points only by winning a random word; operator decision 2026-12-12: no non-deterministic win); operator chose to keep them manual for now; 2026-12-14: the operator will align the Google login setup with the app and then request the test. Items 1, 2, 5 passed on 2026-12-13 (APK `T-004_20261213-2108.apk`, SHA-256 checked; 4.5–4.8 new, `@wip`, green 2x isolated).
+  - 2026-12-14: item 3 for a guest with 0 pts is covered by 4.11 (`T-008` item 4); items 3–4 with guest points (D-34) stay manual (operator, §3).
 - **ID:** `T-007`
 - **Date / origin:** 2026-12-14 · operator request (APK of the current version; R2 plan 2 nickname + rankings, `[R-APKUPDATE]`), app commit `7944ded`; APK in `docs/apk/MANIFEST.md`
 - **What changed:** new nickname dialog (`nickname_` tags, inventory §10.10), Ranking screen (`ranking_`, §10.11) and guest Login dialog (`login_`, §10.12); Home: `home_button_ranking` "Ver ranking" beside `home_button_points` (label now **"Ver pontos"**, was "Ver pontos e níveis"), signed-in footer `home_text_nickname` "Jogando como <apelido>" or `home_button_nickname` "Escolha seu apelido"; Settings: row `settings_button_nickname` / `settings_text_nickname` between the account and "Sair da conta". Home also refreshes quietly when shown again. `@Test` 169.
@@ -82,6 +84,7 @@
   - (3) Guest (`qa_guest=true`) → `home_button_ranking` → `login_dialog` ("Entre para jogar a palavra do dia"), `login_button_cancel` closes it. (4) Update any scenario that reads the old "Ver pontos e níveis" text (tag `home_button_points` unchanged). (5) Regression: `T-005` items 1–4 (Settings) and the R1 guest flows if the operator approves.
 - **Status:** passed on 2026-12-14: 4.10 green 2x isolated on APK `T-008_20261214-0210.apk` (the `T-007` APK had no "Salvar" button, fixed by `T-008` (a)); 6.1–6.3 green on `T-007` and again under `T-008` item 5; item 4 no change; item 5 regression not run (no approval). History: in triage (APK `T-007_20261214-0143.apk`, SHA-256 checked). Written `@wip`: 4.10 (nickname, item 1), new `6.ranking.feature` 6.1–6.3 (items 2–3); item 4 needs no change (no step reads "Ver pontos e níveis"). Run 1: 6.1, 6.2, 6.3 green;
   - 4.10 red — `NicknameDialog.submit` calls `hideKeyboardIfShown`, whose BACK closes the dialog (dump: back on Settings). **Next:** remove that call (tap "Salvar" with the keyboard open), re-run 4.10 2x and 6.1–6.3 once more, then `[R-SYNC]` (count 23 → 27, inventory 6.x/4.10, routing §14 `6.ranking.feature` exists) and ask the operator about item 5 regression.
+- **Ack:** 2026-12-14 (app)
 - **ID:** `T-008`
 - **Date / origin:** 2026-12-14 · operator request (version numbering `[R-VERSION]`, plan 2 review fixes, nickname "Salvar" fix, Google login retest; `[R-SUITECHECK]`), app commit `7f0d9a4`, version **0.2.0.1** (versionCode 2); APK in `docs/apk/MANIFEST.md` (the block now carries versionName and versionCode)
 - **What changed:** (a) **bug fixed: the nickname dialog had no "Salvar" button** in the `T-007` APK (the field was drawn in its place) — very likely the real cause of 4.10 failing, not the keyboard BACK; `nickname_button_confirm` is back beside `nickname_button_cancel`. (b) Settings `settings_text_version` now reads "Salve o Boneco · versão 0.2.0.1" (4 parts; the `app start` log line has `0.2.0.1 (2)`). (c) Ranking: overall own row with a nickname but no position reads "Você ainda não aparece no ranking: tente de novo em instantes"; the daily own row always shows its finish time;
@@ -90,6 +93,7 @@
   - (4) **Google login (T-004 items 3–4, without D-34):** guest with 0 pts (`qa_guest=true`) → `home_button_google` → pick the device's Google account → Home without `home_button_google`, notice "Conta conectada.", Settings shows `settings_button_account`; D-34 (guest with points) stays manual, operator decision. Note: this leaves the app signed in to the operator's Google account — fine; do not sign it out at the end. (5) Regression: 6.1–6.3 once.
 - **Status:** passed on 2026-12-14: (1) 4.10 green 2x isolated on `T-008_20261214-0210.apk` (`hideKeyboard` already gone from `NicknameDialog.submit`) → `T-007` closed; (2) **8.4 new** green 2x on `T-008` ("Salve o Boneco · versão 0.2.0.1", compared with the installed `versionName`, 4 parts); (3) nickname now `qa_teste_<6 chars>` in 4.10 and the 6.x setup; (4) **4.11 new** (guest 0 pts → device Google account → "Conta conectada.", no Google button after scrolling to the end, Settings account) green 2x on `T-009_20261214-1436.apk` (cumulative); (5) 6.1, 6.2 green 1x;
   - 6.3 failed once on `T-009` (Home scrolls: guest footer below the fold), step scrolls now, green 2x on `T-009`. The `T-009` APK landed mid-run (14:36) and `APK=T-008` picks the newest build covering it, so 6.2/6.3/4.11 ran on 0.3.0.1. The app stays signed in to the device's Google account only until the next scenario's
+- **Ack:** 2026-12-14 (app)
 
 - **ID:** `T-009`
 - **Date / origin:** 2026-12-14 · app R2 plan 3 word of the day (`[R-SUITECHECK]`, operator asked to send it with an impact analysis), app commits `509a5fd` + `4cb99bc`, version **0.3.0.1** (versionCode 3); APK in `docs/apk/MANIFEST.md`
@@ -105,6 +109,7 @@
 - **Status:** passed on 2026-12-14 (APK `T-009_20261214-1436.apk`, 0.3.0.1): new `5.daily.feature` 5.1–5.5 (items 1–5), `@wip`, green 2x isolated; item 6 not automatable.
   - The daily is finished by **losing** (random word, db D-20): lost Result badge, "0", "Você não pontuou hoje…", "Ver ranking" → Diário → back → card "Palavra do dia feita"; server state checked with `daily_status`.
   - Regression (operator: only the impacted ones, not all 29): 1.1, 4.3, 4.4, 4.7, 4.9, 6.3 failed on `home_text_guest` below the fold → `HomePage.guestText()` scrolls to it; 4.5's "no guest footer" now scrolls to the end first (was vacuous); all 7 (+4.11) green 1x.
+- **Ack:** 2026-12-14 (app)
 
 ## 8. Backlog item details
 
