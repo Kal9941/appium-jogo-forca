@@ -153,7 +153,7 @@ AI coding agents work on this repository under the [Agents Context Framework](ht
 | [`ROADMAP.md`](.agents/ROADMAP.md) | backlog (P0–P2), findings and the queue of test requests from the app |
 | [`LOGS.md`](.agents/LOGS.md) | what was validated and delivered |
 
-Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `pre-commit`; `.claude/skills/monitor-pedidos` watches the request queues of the three repositories. `npm run docs:lint` checks the structure.
+Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `pre-commit`; `request-monitor` watches the request queues of the three repositories. `npm run docs:lint` checks the structure.
 
 ---
 

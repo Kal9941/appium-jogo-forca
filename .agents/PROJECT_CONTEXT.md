@@ -40,7 +40,7 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 ```text
 appium-jogo-forca/
 ├── .agents/          ACF memory + generic skills + lint
-├── .claude/skills/monitor-pedidos/   local skill: T received, Q/S answers
+├── .agents/skills/request-monitor/  ACF queue watch (§6.4 of AGENTS.md)
 ├── docs/apk/         APKs deposited by the app's session (+ MANIFEST.md, one block per APK with its SHA-256, written by the app's publish-apk.sh); .apk not in git
 ├── tests/services/QaAccountService.js   QA sign-in + `qa_reset_player` (the only HTTP write)
 ├── scripts/check-db.mjs   `npm run db:check`: dev database reachable + anonymous sign-ins on
