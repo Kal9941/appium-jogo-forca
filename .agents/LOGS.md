@@ -1,9 +1,14 @@
 # LOGS.md — Validation and Delivery Changelog · appium-jogo-forca
 
 > **Write-only:** never read at session start; look up by `Grep` of date, `T`/`A`/`Q`/`S`-NNN or scenario `N.M`. Writing rules in `AGENTS.md` §0.1 `[R-DOC]` and §6.2.
+> **What goes where:** §1 = one line per event (validation, sign-off, revalidation, closed request, fix or rule change outside the backlog) · §2 = only delivered **backlog items** (≤ 3 lines; detail stays in the PR/commit) · §3 = undated or pre-ACF history. Every §1/§2 entry starts with `- YYYY-MM-DD`, newest first; lines ≤ 600 characters (the lint checks all of it).
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-14 (Testes) · 4.10, 4.11, 5.1–5.5, 6.1–6.3, 8.4 · operator "aprovados" · signed off; `@wip` removed from all 11.
+- 2026-12-14 (Testes) · `T-009` · app R2 plan 3 · passed: 5.1–5.5 new (daily finished by losing), green 2x on `T-009_20261214-1436.apk`; impacted regression only (operator): 1.1, 4.3–4.5, 4.7, 4.9, 6.3 fixed for the scrolling Home, green 1x.
+- 2026-12-14 (Testes) · `T-007`, `T-008` · app nickname/ranking, version · passed: 4.10 green 2x on `T-008` (missing "Salvar" fixed by the app); 8.4, 4.11 (Google sign-in) new, green 2x; nickname `qa_teste_<6>`.
+- 2026-12-14 (ACF 2.2.0) · `T-001`–`T-003`, `T-005`, `T-006`, findings `A-001`/`A-002` · — · archived from `ROADMAP.md` §6/§4 (`[R-QUEUE]`): all closed and acknowledged by the app; results in the `T-NNN` entries of this section.
 - 2026-12-14 (Testes) · 4.1–4.9, 8.1–8.3 · operator "Aprovo os 12" (pre-commit) · signed off; `@wip` removed. ROADMAP §6 long app lines split into sub-items (wording unchanged), authorized by the operator.
 - 2026-12-14 (Testes) · `A-002` → `Q-002` done · app · inventory §10.9 updated (row carries the dark state, switch visual only); no re-run needed (8.1/8.2 read the row); closed.
 - 2026-12-14 (Testes) · `T-006` · app Google cancel log · items 1–2 passed: 4.9, 8.3 new `@wip`, green 2x on APK `T-006_20261214-0023.apk` (logcat read via Appium `getLogs`); R1 regression not run (operator's decision); closed passed.

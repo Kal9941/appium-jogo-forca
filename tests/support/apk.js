@@ -85,6 +85,12 @@ export function installApk(apk) {
   return /versionName=(\S+)/.exec(adb('shell', 'dumpsys', 'package', env.app.appPackage))?.[1] ?? 'unknown'
 }
 
+// `versionName` of the build installed on the suite's device (the one `onPrepare` installed), so an
+// assertion on the version text follows the APK under test instead of a hard-coded number.
+export function installedVersionName() {
+  return /versionName=(\S+)/.exec(adb('shell', 'dumpsys', 'package', env.app.appPackage))?.[1] ?? 'unknown'
+}
+
 // After installing a new build: `pm clear` and a CHECK that the app's storage is empty, so a run never
 // starts with leftovers of a previous build. `run-as` works only on debug builds (the suite's).
 // A missing directory counts as empty.

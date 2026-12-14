@@ -24,4 +24,31 @@ export class HomePage extends BasePage {
   async tapPlay() { await this.tap(HOME.play) }
 
   async tapPoints() { await this.tap(HOME.pointsButton) }
+
+  // Home scrolls since `T-009` (word-of-the-day card). `mobile: scrollGesture` answers false once the content
+  // cannot move further: an explicit exit condition (`R-WAIT`).
+  async scrollAll(direction, maxSwipes = 6) {
+    const { width, height } = await this.driver.getWindowSize()
+    for (let i = 0; i < maxSwipes; i++) {
+      const more = await this.driver.execute('mobile: scrollGesture', {
+        left: Math.round(width * 0.1), top: Math.round(height * 0.25), width: Math.round(width * 0.8), height: Math.round(height * 0.5),
+        direction, percent: 0.8,
+      })
+      if (!more) return
+    }
+  }
+
+  // Before an absence assertion on the lower part of Home, or it is vacuous (`[R-AFP]`).
+  async scrollToEnd() { await this.scrollAll('down') }
+
+  async scrollToTop() { await this.scrollAll('up') }
+
+  // The guest footer can sit below the fold: scroll to it, read it, and go back to the top so the next
+  // step still finds the progress card.
+  async guestText() {
+    await this.scrollUntilVisible(HOME.guest)
+    const text = await this.textOf(HOME.guest)
+    await this.scrollToTop()
+    return text
+  }
 }

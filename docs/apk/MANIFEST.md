@@ -42,3 +42,36 @@
   - 89a636a feat(auth): log why the Google sheet closed without a credential
   - c03d3e1 docs(roadmap): record T-005 settings request and its APK
 - SHA-256: 3b79894abb94f987ab28ac5f567c8e6c762194d1c0d23ca792e48b64149d61c9
+
+## T-007_20261214-0143.apk
+- Commit: 7944ded · Built: 2026-12-14 01:43 · Flavor: devDebug · versionName 0.1.0
+- Requests: T-007
+- Changes since previous APK:
+  - 7944ded fix(ranking): drop stale tab loads and keep Home on quiet refresh; close R2 nickname and rankings
+  - 2b69ac3 feat(ranking): add ranking screen with daily and overall tabs and login dialog
+  - 91d46d5 feat(nickname): add nickname dialog in Settings and Home footer
+  - e3cec5d feat(ranking): add get_ranking repository, display mapping and loader
+  - a65f8d0 feat(nickname): add nickname rules, editor and set_nickname call
+  - 55f6e68 docs(plan): add R2 plan 2 nickname and rankings; close R2-01
+  - 4eccf8a feat(ui): show notices at the top of the screen
+  - 94ca67b fix(auth): pick the Google account once when it already has a user
+  - 5de678f feat(diagnostics): add Firebase Crashlytics
+  - 0793c29 feat(diagnostics): log app events, keep a dev history file and record crashes
+  - 4c1ebde docs(roadmap): record T-006 credential log request and its APK
+- SHA-256: 94f9e9d69461a8351ce78a8cda16086db0cb2f72516e29b6ba8b2044af0c4cd9
+
+## T-008_20261214-0210.apk
+- Commit: 7f0d9a4 · Built: 2026-12-14 02:11 · Flavor: devDebug · versionName 0.2.0.1 · versionCode 2
+- Requests: T-008
+- Changes since previous APK:
+  - 7f0d9a4 feat(version): add 4-part version numbering and fix plan 2 review minors
+  - 6653e38 docs(agents): require commit approval and suite check before changes
+- SHA-256: 3a563fd47a9b16190a195ea384adc39144c283c246997ed5a1093222d399fbc0
+
+## T-009_20261214-1436.apk
+- Commit: 4cb99bc · Built: 2026-12-14 14:36 · Flavor: devDebug · versionName 0.3.0.1 · versionCode 3
+- Requests: T-009
+- Changes since previous APK:
+  - 4cb99bc docs(roadmap): point R2 plan 3 records at 509a5fd and add word-of-the-day polish backlog
+  - 509a5fd feat(daily): add word of the day card, daily game and daily result
+- SHA-256: 9c61296198b5fb00605c0ab23e0c3d3e7c96834116f634d1589d5c9cf5094767

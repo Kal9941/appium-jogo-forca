@@ -1,6 +1,6 @@
 // Service Object for the `dev` QA account (S-001, db `PROJECT_CONTEXT.md` §8–§9): password sign-in and
-// `qa_reset_player`, the only write this suite makes through HTTP — on its own allow-listed QA account,
-// to arrange a known state (points, word list restarted). Never a mock (`[R-MOCK]`); credentials only
+// `qa_reset_player` / `set_nickname`, the only writes this suite makes through HTTP — on its own allow-listed
+// QA account, to arrange a known state (points, word list restarted, nickname); `get_ranking` is a read. Never a mock (`[R-MOCK]`); credentials only
 // in env.local.json (`qa.email`/`qa.password`), never logged.
 import { loadEnv } from '../support/loadEnv.js'
 
@@ -45,6 +45,30 @@ export const QaAccountService = {
     const token = await this.signIn()
     const result = await call('/rest/v1/rpc/qa_reset_player', { body: { p_total_points: totalPoints }, token })
     if (result.status !== 200) throw new Error(`rpc_error: qa_reset_player answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
+  // Sets the QA account's public nickname (db `set_nickname`, F-005) → `{ ..., nickname }`.
+  async setNickname(nickname) {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/set_nickname', { body: { p_nickname: nickname }, token })
+    if (result.status !== 200) throw new Error(`rpc_error: set_nickname answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
+  // Today's word of the day for the QA account (db `daily_status`, F-006) → `{ state, errorsLeft, won, … }`.
+  async dailyStatus() {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/daily_status', { body: {}, token })
+    if (result.status !== 200) throw new Error(`rpc_error: daily_status answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
+  // Ranking as the QA account sees it (db `get_ranking`): `{ rows, me }`, `kind` = daily | overall.
+  async ranking(kind) {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/get_ranking', { body: { p_kind: kind, p_limit: 50 }, token })
+    if (result.status !== 200) throw new Error(`rpc_error: get_ranking answered ${result.status} ${JSON.stringify(result.body)}`)
     return result.body
   },
 }

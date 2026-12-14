@@ -17,7 +17,7 @@ Then('the home screen shows the game title and subtitle', async () => {
 })
 
 Then('the home screen says the player is a guest', async () => {
-  expect(await home().textOf(HOME.guest)).toBe('Jogando como convidado')
+  expect(await home().guestText()).toBe('Jogando como convidado')
 })
 
 // Every scenario starts with a cleared app, i.e. a brand-new anonymous guest: 0 points, the lowest level,

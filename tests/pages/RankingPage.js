@@ -1,0 +1,41 @@
+// Ranking screen (route `RankingRoute(tab)`) and the guest login dialog. Tags:
+// app-jogo-forca/.agents/PROJECT_CONTEXT.md §10.11, §10.12 (T-007).
+import { BasePage } from './BasePage.js'
+
+export const RANKING = {
+  open: 'home_button_ranking',
+  back: 'ranking_button_back',
+  title: 'ranking_text_title',
+  tabDaily: 'ranking_tab_daily',
+  tabOverall: 'ranking_tab_overall',
+  caption: 'ranking_text_caption',
+  list: 'ranking_list',
+  row: (n) => `ranking_row_${n}`,
+  empty: 'ranking_text_empty',
+  loading: 'ranking_loading',
+  retry: 'ranking_button_retry',
+  me: 'ranking_row_me',
+  mePosition: 'ranking_text_me_position',
+  meName: 'ranking_text_me_name',
+  meDetail: 'ranking_text_me_detail',
+  meNickname: 'ranking_button_me_nickname',
+}
+
+export const LOGIN_DIALOG = {
+  dialog: 'login_dialog',
+  title: 'login_text_title',
+  body: 'login_text_body',
+  confirm: 'login_button_confirm',
+  cancel: 'login_button_cancel',
+}
+
+export class RankingPage extends BasePage {
+  async waitUntilLoaded() {
+    await this.waitForVisible(RANKING.title, 20000)
+    await this.waitForGone(RANKING.loading, 20000)
+  }
+
+  async selected(tag) {
+    return (await this.attribute(tag, 'selected')) === 'true'
+  }
+}

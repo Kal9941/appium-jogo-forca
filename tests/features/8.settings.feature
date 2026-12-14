@@ -25,3 +25,8 @@ Feature: Settings
     When the player opens the Google sign-in from the settings screen and dismisses it
     Then the settings screen still shows the guest account section with no notice
     And the app logged the Google sheet cancel
+
+  Scenario: 8.4 The settings screen shows the installed app version in four parts
+    Given the app is open on the home screen
+    And the player opens the settings screen
+    Then the settings screen shows the installed app version in four parts

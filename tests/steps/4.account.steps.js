@@ -8,6 +8,7 @@ import { QaAccountService, qaCredentials } from '../services/QaAccountService.js
 import { launchWithExtras } from '../support/appLifecycle.js'
 import { PointsPage } from '../pages/PointsPage.js'
 import { SettingsPage, SETTINGS } from '../pages/SettingsPage.js'
+import { NicknameDialog, NICKNAME } from '../pages/NicknameDialog.js'
 import { disableNetwork } from '../support/device.js'
 
 const home = () => new HomePage(driver)
@@ -85,7 +86,7 @@ Then('the home screen shows a guest with 0 points', async () => {
   const [first] = await SupabaseService.levelConfig()
   expect(await home().textOf(HOME.points)).toBe('0 pts')
   expect(await home().textOf(HOME.level)).toBe(`Nível ${first.level}`)
-  expect(await home().textOf(HOME.guest)).toBe('Jogando como convidado')
+  expect(await home().guestText()).toBe('Jogando como convidado')
 })
 
 // ---- 4.2 The QA account's first game is the first fixed test word
@@ -129,6 +130,8 @@ Then('the QA login error notice is shown', async () => {
 // ---- 4.5 A signed-in account sees its account only in the settings screen
 
 Then('the home screen shows no account footer and no Google button', async () => {
+  await home().scrollToEnd()
+  expect(await home().count(HOME.pointsButton)).toBe(1) // sentinel: the lower part of Home is in the tree
   expect(await home().count(HOME.guest)).toBe(0)
   expect(await home().count(REMOVED.homeAccount)).toBe(0)
   expect(await home().count(HOME_GOOGLE)).toBe(0)
@@ -248,7 +251,7 @@ When('the player opens the Google sign-in from the home screen and dismisses it'
 Then('the guest home screen is unchanged with no notice', async () => {
   await home().waitUntilLoaded()
   await expectNoNoticeFor()
-  expect(await home().textOf(HOME.guest)).toBe('Jogando como convidado')
+  expect(await home().guestText()).toBe('Jogando como convidado')
   expect(await home().textOf(HOME.points)).toBe('0 pts')
   expect(await home().labelOf(HOME_GOOGLE)).toBe('Entrar com Google')
 })
@@ -260,4 +263,107 @@ Then('the app logged the Google sheet cancel', async () => {
   expect(last).toContain('GetCredentialCancellationException')
   expect(last).toContain('TYPE_USER_CANCELED')
   expect(last.slice(last.indexOf('google credential')).length).toBeLessThanOrEqual(200)
+})
+
+// ---- 4.10 Choosing a nickname rejects an invalid and a taken name and saves a free one (T-007)
+
+// Taken by another dev account (stated by the app in `T-007`; not suite data — if it frees up, the scenario
+// fails on the "taken" step and needs a new fixed name from the db, `S-NNN`).
+const TAKEN_NICKNAME = 'kal_9'
+const SETTINGS_NICKNAME = { button: 'settings_button_nickname', text: 'settings_text_nickname' }
+
+// A free nickname per run (3–16 chars: letters, digits, dot, underscore): the QA account never collides
+// with its own name from a previous run. Always an obvious test name (`qa_teste_…`): it shows in the `dev`
+// ranking next to real players (operator decision, `T-008` item 3, 2026-12-14).
+export const freeNickname = () => `qa_teste_${Date.now().toString(36).slice(-6)}`
+
+const dialog = () => new NicknameDialog(driver)
+
+When('the player opens the nickname dialog from the settings screen', async () => {
+  const settings = new SettingsPage(driver)
+  await settings.waitUntilLoaded()
+  await settings.tap(SETTINGS_NICKNAME.button)
+  await dialog().waitUntilOpen()
+})
+
+When('the player submits the nickname {string}', async (name) => {
+  await dialog().submit(name)
+})
+
+When('the player submits a nickname taken by another account', async () => {
+  await dialog().submit(TAKEN_NICKNAME)
+})
+
+When('the player submits a free nickname', async function () {
+  this.nickname = freeNickname()
+  await dialog().submit(this.nickname)
+})
+
+async function expectNicknameError(text) {
+  await dialog().waitForVisible(NICKNAME.error)
+  expect(await dialog().labelOf(NICKNAME.error)).toBe(text)
+  expect(await dialog().count(NICKNAME.field)).toBe(1) // dialog stays open
+}
+
+Then('the nickname dialog shows the invalid nickname error', async () => {
+  await expectNicknameError('Use 3 a 16 caracteres: letras, números, ponto ou _.')
+})
+
+Then('the nickname dialog shows the taken nickname error', async () => {
+  await expectNicknameError('Esse apelido já está em uso.')
+})
+
+Then('the nickname saved notice is shown', async () => {
+  expect(await noticeText(NOTICE_SUCCESS)).toBe('Apelido salvo.')
+})
+
+Then('the settings screen shows the new nickname', async function () {
+  const settings = new SettingsPage(driver)
+  await settings.waitForGone(NICKNAME.field)
+  expect(await settings.count(NICKNAME.field)).toBe(0)
+  await driver.waitUntil(async () => (await settings.labelOf(SETTINGS_NICKNAME.text).catch(() => '')) === this.nickname, {
+    timeout: 10000, interval: 500,
+  }).catch(() => {})
+  expect(await settings.labelOf(SETTINGS_NICKNAME.text)).toBe(this.nickname)
+})
+
+Then('the home screen says the player plays with the new nickname', async function () {
+  await home().waitUntilLoaded()
+  expect(await home().labelOf('home_text_nickname')).toBe(`Jogando como ${this.nickname}`)
+  expect(await home().count('home_button_nickname')).toBe(0)
+})
+
+// ---- 4.11 A guest with no points signs in with the device's Google account (T-008 item 4)
+
+// The Credential Manager sheet is system UI (`com.google.android.gms`): no app tag, so its own resource-ids
+// (dump 2026-12-14). The first account row is the device's Google account — never an email in the suite.
+const GOOGLE_ACCOUNT_ROW = 'id=com.google.android.gms:id/account_name'
+
+When('the guest with 0 points signs in with the device\'s Google account from the home screen', async () => {
+  await home().waitUntilLoaded()
+  expect(await home().textOf(HOME.points)).toBe('0 pts')
+  await home().scrollUntilVisible(HOME_GOOGLE)
+  await home().tap(HOME_GOOGLE)
+  await driver.waitUntil(async () => (await driver.getCurrentPackage()) === GOOGLE_SHEET_PACKAGE, {
+    timeout: 20000, interval: 500, timeoutMsg: `Google sheet (${GOOGLE_SHEET_PACKAGE}) not in front 20000ms after tapping ${HOME_GOOGLE}`,
+  })
+  const account = await driver.$(GOOGLE_ACCOUNT_ROW)
+  await account.waitForDisplayed({ timeout: 15000 })
+  await account.click()
+  await driver.waitUntil(async () => (await driver.getCurrentPackage()) !== GOOGLE_SHEET_PACKAGE, {
+    timeout: 30000, interval: 500, timeoutMsg: 'Google sheet still in front 30000ms after picking the account',
+  })
+})
+
+Then('the account connected notice is shown', async () => {
+  expect(await noticeText(NOTICE_SUCCESS)).toBe('Conta conectada.')
+})
+
+// Home scrolls since `T-009`: scroll to the bottom buttons first, or "no Google button" would be vacuous.
+Then('the home screen has no Google button', async () => {
+  await home().waitUntilLoaded()
+  await home().scrollToEnd()
+  expect(await home().count(HOME.pointsButton)).toBe(1) // sentinel: the lower part of Home is in the tree
+  expect(await home().count(HOME_GOOGLE)).toBe(0)
+  expect(await home().count(HOME.guest)).toBe(0)
 })

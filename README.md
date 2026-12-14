@@ -7,7 +7,7 @@
 ![Supabase](https://img.shields.io/badge/Backend-real%20Supabase%20dev-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **23 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
+> **34 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Capability | Implementation | Result |
 | :--- | :--- | :--- |
-| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 23 scenarios locate by id only — no XPath, no text lookups |
+| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 34 scenarios locate by id only — no XPath, no text lookups |
 | **Real backend, no mocks** | `SupabaseService` checks the `dev` database (and anonymous sign-ins) before the run and reads `level_config`, `game_rules`, `difficulty_points`, `categories` | Level thresholds, hint cost, error count and the "how to earn points" text are asserted from live data, never from literals |
 | **Oracle for a random word** | The server draws the word, so the game scenarios assert rules that hold for any word | 2.2: every guess is a hit XOR a miss; 2.3: misses = `max_errors` (5) and the revealed word contains every hit and none of the misses |
 | **Hermetic state** | `mobile: clearApp` + relaunch before every scenario → a brand-new anonymous guest | Every scenario starts at level 1 with 0 points (asserted in 1.1, 2.1 and 3.1) |
@@ -77,10 +77,14 @@ The app, the database and this suite live in three repositories that talk throug
 | Feature | Scope | Tests |
 | :--- | :--- | :---: |
 | `tests/features/1.home.feature` | new guest: title, guest label, level / points / points missing from `level_config`, entry buttons | 1 |
-| `tests/features/2.game.feature` | new game (category, errors, hidden word, keyboard), hit XOR miss, loss with the revealed word, hint confirm / cancel, resume after leaving | 6 |
+| `tests/features/2.game.feature` | new game (category, errors, hidden word, keyboard), hit XOR miss, loss with the revealed word, hint confirm / cancel, resume after leaving and after an app kill | 7 |
 | `tests/features/3.levels.feature` | every level with threshold, word mix and state; "how to earn points" from the rules; back to Home | 1 |
-| `tests/features/7.offline.feature` | no connection → offline screen; connection back + retry → Home (`@offline`, network always restored) | 1 |
-| **Total** | **Home · Game · Points and levels · Offline** | **9** |
+| `tests/features/4.account.feature` | dev QA login and QA guest, account and sign-out (stay / sign out / offline), Google sheet cancel log, nickname rules, Google sign-in | 11 |
+| `tests/features/5.daily.feature` | word of the day: card available / in progress / done, daily game badge, lost daily result, guest lock | 5 |
+| `tests/features/6.ranking.feature` | daily and overall ranking with the own row, quick tab switching, guest login dialog | 3 |
+| `tests/features/7.offline.feature` | no connection → offline screen on launch and on starting a game; connection back + retry (`@offline`, network always restored) | 2 |
+| `tests/features/8.settings.feature` | dark mode saved across restarts, guest account section, Google sheet cancel, app version | 4 |
+| **Total** | **Home · Game · Points and levels · Account · Word of the day · Ranking · Offline · Settings** | **34** |
 
 Winning, the score breakdown and the level-up screen need a known word: the database already serves fixed words to a QA account (`S-001`), and the app's email test login that reaches it ships with its Google sign-in release (R2-01). The scenario-by-scenario inventory and the coverage matrix live in [`.agents/PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md).
 
@@ -157,10 +161,10 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 
 * [x] **Framework:** WebdriverIO + Cucumber + UiAutomator2, APK contract, classifier, real-database check.
 * [x] **R1 coverage, first pass:** Home, Game (hit/miss, loss, hints, resume after leaving and after an app kill), Points and levels, Offline (on launch and on starting a game).
-* [x] **R2 first pass:** dev QA login, Settings (dark mode), account and sign-out, Google sheet cancel log.
+* [x] **R2 first pass:** dev QA login, Settings (dark mode, version), account and sign-out, Google sheet cancel log, Google sign-in, nickname, rankings, word of the day.
 * [ ] **Known-word scenarios:** win, score breakdown, level up, accented reveal — now reachable through the QA login and the fixed database words (`S-001`).
 * [ ] **Dedicated emulator** with São Paulo time zone and fixed DNS, then a hosted emulator CI job.
-* [ ] **R2 / R3 coverage** as the app ships login, nickname, word of the day, rankings and offline practice.
+* [ ] **R2 / R3 coverage** as the app ships account deletion and offline practice.
 
 ---
 

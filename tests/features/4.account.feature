@@ -77,3 +77,28 @@ Feature: Account
     When the player opens the Google sign-in from the home screen and dismisses it
     Then the guest home screen is unchanged with no notice
     And the app logged the Google sheet cancel
+
+  Scenario: 4.10 Choosing a nickname rejects an invalid and a taken name and saves a free one
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player opens the nickname dialog from the settings screen
+    And the player submits the nickname "ab"
+    Then the nickname dialog shows the invalid nickname error
+    When the player submits a nickname taken by another account
+    Then the nickname dialog shows the taken nickname error
+    When the player submits a free nickname
+    Then the nickname saved notice is shown
+    And the settings screen shows the new nickname
+    When the player goes back from the settings screen
+    Then the home screen says the player plays with the new nickname
+
+  # Signs the app in with the device's Google account (operator's decision in T-008: leave it signed in).
+  Scenario: 4.11 A guest with no points signs in with the device's Google account
+    Given the app is open on the home screen
+    When the guest with 0 points signs in with the device's Google account from the home screen
+    Then the account connected notice is shown
+    And the home screen has no Google button
+    When the player opens the settings screen
+    Then the settings screen shows the signed-in account and the sign-out button

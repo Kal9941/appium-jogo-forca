@@ -7,6 +7,7 @@ import { SettingsPage, SETTINGS } from '../pages/SettingsPage.js'
 import { launchApp, waitForStartScreen } from '../support/appLifecycle.js'
 import { loadEnv } from '../support/loadEnv.js'
 import { getSessionLabel } from '../support/sessionLabel.js'
+import { installedVersionName } from '../support/apk.js'
 import { openAndDismissGoogleSheet, expectNoNoticeFor } from './4.account.steps.js'
 
 const env = loadEnv()
@@ -86,4 +87,14 @@ Then('the settings screen still shows the guest account section with no notice',
   expect(await settings().textOf(SETTINGS.guest)).toBe('Você está jogando como convidado. Entre com Google para guardar seu progresso.')
   expect(await settings().labelOf(SETTINGS.google)).toBe('Entrar com Google')
   expect(await settings().count(SETTINGS.account)).toBe(0)
+})
+
+// ---- 8.4 The settings screen shows the installed app version in four parts (T-008)
+
+Then('the settings screen shows the installed app version in four parts', async () => {
+  const versionName = installedVersionName()
+  // `[R-VERSION]` (app, T-008): MAJOR.MINOR.PATCH.BUILD.
+  expect(versionName).toMatch(/^\d+\.\d+\.\d+\.\d+$/)
+  await settings().scrollUntilVisible(SETTINGS.version)
+  expect(await settings().textOf(SETTINGS.version)).toBe(`Salve o Boneco · versão ${versionName}`)
 })

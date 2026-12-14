@@ -22,10 +22,12 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 | `1.home.feature` | 1 | Home (guest) | |
 | `2.game.feature` | 7 | Game, hints, loss, resume (back, app kill) | win/score/level up wait for `S-001` |
 | `3.levels.feature` | 1 | Points and levels | |
-| `4.account.feature` | 9 | dev QA login / QA guest (D-36), account UI and sign-out (T-004) | `T-003`…`T-006`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
-| `8.settings.feature` | 3 | Settings: dark mode, guest account section, Google sheet cancel (T-005, T-006) | |
+| `4.account.feature` | 11 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, Google sign-in | `T-003`…`T-008`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
+| `5.daily.feature` | 5 | Word of the day: card available / in progress / done, daily game badge, lost daily Result, guest lock | `T-009` |
+| `6.ranking.feature` | 3 | Ranking: daily/overall with own row, quick tab switching, guest login dialog | `T-007`, `T-008` |
+| `8.settings.feature` | 4 | Settings: dark mode, guest account section, Google sheet cancel, app version (T-005, T-006, T-008) | |
 | `7.offline.feature` | 2 | Offline screen (R1): launch, start a game | `@offline` |
-| **Total** | **23** | signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.9, 8.1–8.3 on 2026-12-14) | run on the operator's phone (USB) |
+| **Total** | **34** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14) | run on the operator's phone (USB) |
 
 ---
 
@@ -77,8 +79,10 @@ appium-jogo-forca/
 | `1.home.feature` · 1.1 | 1 | Home | Home (§10.1) · `HomePage.js` |
 | `2.game.feature` · 2.1–2.7 | 7 | Game | Game + hint dialog (§10.5), Result (§10.6) · `GamePage.js`, `ResultPage.js` |
 | `3.levels.feature` · 3.1 | 1 | Points and levels | Points (§10.2) · `PointsPage.js` |
-| `4.account.feature` · 4.1–4.9 | 9 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8) · `QaAccountService.js` · `T-003`, `T-004` |
-| `8.settings.feature` · 8.1–8.3 | 3 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006` |
+| `4.account.feature` · 4.1–4.11 | 11 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI) · `QaAccountService.js`, `NicknameDialog.js` · `T-003`, `T-004`, `T-007`, `T-008` |
+| `5.daily.feature` · 5.1–5.5 | 5 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12) · `DailyCard.js`, `QaAccountService.dailyStatus` · `T-009` |
+| `6.ranking.feature` · 6.1–6.3 | 3 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008` |
+| `8.settings.feature` · 8.1–8.4 | 4 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008` |
 | `7.offline.feature` · 7.1–7.2 | 2 | Offline | Offline (§10.3), Game (§10.5) · `OfflinePage.js` · `T-001` |
 
 ### 6.1 `1.home.feature` — Home
@@ -95,7 +99,7 @@ appium-jogo-forca/
 | 2.4 | 32 | Confirming a hint shows the first hint without spending an error | — | dialog title with `hint_cost`, buttons; hint 0 shown, "Dica 1 de `max_hints`", errors untouched |
 | 2.5 | 41 | Cancelling the hint dialog shows no hint | — | dialog closed, empty hints |
 | 2.6 | 49 | Leaving a game and playing again resumes the same game | — | back → play: same category, errors and hidden count; guessed key still disabled (D-18) |
-| 2.7 | 59 | Killing the app mid-game and playing again resumes the same game | — | `terminateApp` (storage kept) → relaunch → Home → play: same category, errors and hidden count; guessed key still disabled (D-18, `T-001` item 6) |
+| 2.7 | 57 | Killing the app mid-game and playing again resumes the same game | — | `terminateApp` (storage kept) → relaunch → Home → play: same category, errors and hidden count; guessed key still disabled (D-18, `T-001` item 6) |
 
 ### 6.3 `3.levels.feature` — Points and levels
 | # | L: | Scenario | Tags | What it validates |
@@ -106,27 +110,46 @@ appium-jogo-forca/
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
 | 7.1 | 6 | Opening the app without a connection shows the offline screen and retry recovers it | `@offline` | network off + relaunch → "Sem conexão", retry label, footer; network back + retry → Home |
-| 7.2 | 15 | Starting a game without a connection shows the offline screen and retry opens the game | `@offline` | Home → network off → play → "Sem conexão", retry label, footer; network back + retry → Game "Partida", no offline title (`T-001` item 8) |
+| 7.2 | 14 | Starting a game without a connection shows the offline screen and retry opens the game | `@offline` | Home → network off → play → "Sem conexão", retry label, footer; network back + retry → Game "Partida", no offline title (`T-001` item 8) |
 
 ### 6.3a `4.account.feature` — Account
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 4.1 | 7 | Launching with the QA login shows the QA account's level and points | — | `qa_reset_player(99)` → extras `qa_email`/`qa_password` → Home 99 pts, level from `level_config` |
-| 4.2 | 14 | The QA account's first game is the first fixed test word | — | after reset, QA Home 99 pts first (the QA command restarts the task): category "Teste QA", 5 hidden letters (`BALÃO`), B and L hit with no error |
-| 4.3 | 25 | Relaunching with the QA guest extra starts a fresh guest | — | QA Home 99 pts → extra `qa_guest=true` → guest Home 0 pts, first level, guest text |
-| 4.4 | 34 | A wrong QA password shows the error notice and continues as a guest | — | wrong password → `notice_error` "Não deu pra entrar na conta de teste: tente de novo." → guest Home 0 pts |
-| 4.5 | 41 | A signed-in account sees its account only in the settings screen | — | QA Home: no guest footer, no `home_text_account`, no Google button; Points: no account card nor logout (scrolled to the end); Settings: `settings_button_account`, "Conta Google conectada", "Sair da conta" (`T-005`) |
-| 4.6 | 54 | Staying in the sign-out dialog keeps the account | — | Settings → logout dialog title/body/buttons; "Ficar" → still on Settings, signed in |
-| 4.7 | 66 | Signing out returns to a fresh guest | — | Settings → "Sair" → `notice_success` "Você saiu da conta.", guest Home 0 pts, "Entrar com Google" |
-| 4.8 | 79 | Signing out without a connection keeps the account | `@offline` | Settings, network off → "Sair" → `notice_offline` "Sem conexão. Tente de novo.", still signed in |
-| 4.9 | 92 | Dismissing the Google sheet from the home screen keeps the guest and logs the cancel | — | `home_button_google` → sheet in front (`com.google.android.gms`) → BACK → no notice (4 s window), guest Home 0 pts; logcat (`getLogs('logcat')`) `GetCredentialCancellationException … TYPE_USER_CANCELED`, ≤ 200 chars (`T-006`) |
+| 4.1 | 5 | Launching with the QA login shows the QA account's level and points | — | `qa_reset_player(99)` → extras `qa_email`/`qa_password` → Home 99 pts, level from `level_config` |
+| 4.2 | 10 | The QA account's first game is the first fixed test word | — | after reset, QA Home 99 pts first (the QA command restarts the task): category "Teste QA", 5 hidden letters (`BALÃO`), B and L hit with no error |
+| 4.3 | 19 | Relaunching with the QA guest extra starts a fresh guest | — | QA Home 99 pts → extra `qa_guest=true` → guest Home 0 pts, first level, guest text |
+| 4.4 | 26 | A wrong QA password shows the error notice and continues as a guest | — | wrong password → `notice_error` "Não deu pra entrar na conta de teste: tente de novo." → guest Home 0 pts |
+| 4.5 | 31 | A signed-in account sees its account only in the settings screen | — | QA Home: no guest footer, no `home_text_account`, no Google button; Points: no account card nor logout (scrolled to the end); Settings: `settings_button_account`, "Conta Google conectada", "Sair da conta" (`T-005`) |
+| 4.6 | 42 | Staying in the sign-out dialog keeps the account | — | Settings → logout dialog title/body/buttons; "Ficar" → still on Settings, signed in |
+| 4.7 | 52 | Signing out returns to a fresh guest | — | Settings → "Sair" → `notice_success` "Você saiu da conta.", guest Home 0 pts, "Entrar com Google" |
+| 4.8 | 64 | Signing out without a connection keeps the account | `@offline` | Settings, network off → "Sair" → `notice_offline` "Sem conexão. Tente de novo.", still signed in |
+| 4.9 | 75 | Dismissing the Google sheet from the home screen keeps the guest and logs the cancel | — | `home_button_google` → sheet in front (`com.google.android.gms`) → BACK → no notice (4 s window), guest Home 0 pts; logcat (`getLogs('logcat')`) `GetCredentialCancellationException … TYPE_USER_CANCELED`, ≤ 200 chars (`T-006`) |
+| 4.10 | 81 | Choosing a nickname rejects an invalid and a taken name and saves a free one | — | QA login → Settings nickname → `ab` → format error; `kal_9` → taken error; `qa_teste_<6>` → "Apelido salvo.", Settings and Home footer show it (`T-007`, `T-008`) |
+| 4.11 | 98 | A guest with no points signs in with the device's Google account | — | guest 0 pts → `home_button_google` → first account of the sheet (`com.google.android.gms:id/account_name`) → "Conta conectada."; Home scrolled to the end has no Google button nor guest footer; Settings shows the account (`T-008` item 4, no D-34) |
 
 ### 6.3b `8.settings.feature` — Settings
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 8.1 | 7 | A guest sees the settings screen with dark mode off and the Google sign-in | — | gear → "Configurações", "APARÊNCIA", dark row checkable and unchecked, guest text, "Entrar com Google", no account/logout; back → Home |
-| 8.2 | 16 | Turning dark mode on applies at once and survives an app restart | — | row toggles on → kill + relaunch → still on → off; state read on `settings_row_dark` (`A-002`); screenshots saved as evidence |
-| 8.3 | 28 | Dismissing the Google sheet from the settings screen keeps the guest and logs the cancel | — | `settings_button_google` → sheet → BACK → no notice, guest section kept; same logcat line (`T-006`) |
+| 8.1 | 5 | A guest sees the settings screen with dark mode off and the Google sign-in | — | gear → "Configurações", "APARÊNCIA", dark row checkable and unchecked, guest text, "Entrar com Google", no account/logout; back → Home |
+| 8.2 | 12 | Turning dark mode on applies at once and survives an app restart | — | row toggles on → kill + relaunch → still on → off; state read on `settings_row_dark` (`A-002`); screenshots saved as evidence |
+| 8.3 | 22 | Dismissing the Google sheet from the settings screen keeps the guest and logs the cancel | — | `settings_button_google` → sheet → BACK → no notice, guest section kept; same logcat line (`T-006`) |
+| 8.4 | 29 | The settings screen shows the installed app version in four parts | — | `settings_text_version` = "Salve o Boneco · versão <installed versionName>", `versionName` MAJOR.MINOR.PATCH.BUILD (`T-008` item 2) |
+
+### 6.3d `5.daily.feature` — Word of the day
+| # | L: | Scenario | Tags | What it validates |
+|---|---|---|---|---|
+| 5.1 | 7 | A signed-in account sees the word of the day available on the home screen | — | QA 99 pts → card "Palavra do dia · ×2", "Uma tentativa. Troca à meia-noite.", "Jogar agora", no position/retry; `daily_status` available |
+| 5.2 | 13 | Leaving the word of the day after a miss shows it in progress on the home screen | — | card → Game badge "Palavra do dia · ×2"; rare letters until one miss → back → "Continuar", "N erros restantes. Vale até a meia-noite."; `daily_status` in_progress with the same N |
+| 5.3 | 23 | Losing the word of the day shows its result, the daily ranking and the card done | — | play to the loss → daily Result: badge, "Não foi dessa vez", "0", no ×2 row nor rank, "Você não pontuou hoje…", "Ver ranking" (no "Próxima palavra"); `daily_status` done/lost → Ranking Diário → back → card "Palavra do dia feita", "<PALAVRA> · não pontuou." |
+| 5.4 | 35 | Tapping the finished word of the day opens its result directly | — | lost daily → Home → card → daily Result with the same word, no keyboard |
+| 5.5 | 43 | A guest tapping the word of the day gets the login dialog and can dismiss it | — | guest card "Palavra do dia · pontos em dobro", "Entre com Google…", no button → `login_dialog` → "Agora não" → Home |
+
+### 6.3c `6.ranking.feature` — Ranking
+| # | L: | Scenario | Tags | What it validates |
+|---|---|---|---|---|
+| 6.1 | 5 | A signed-in account sees the daily and the overall ranking with its own row | — | QA 99 pts + `qa_teste_<6>` → Ranking: title, daily tab selected, caption, rows XOR empty text (server `get_ranking`), own row "Você ainda não pontuou hoje"; overall: own position, "<name> (você)", "99 pts" (`T-007`) |
+| 6.2 | 14 | Switching the ranking tabs quickly ends on the last tab tapped with its content | — | quick daily/overall taps ending on overall → overall own row loaded, no endless loading (`T-007`) |
+| 6.3 | 22 | A guest opening the ranking gets the login dialog and can dismiss it | — | guest → "Ver ranking" → `login_dialog`; cancel → closed, no Ranking, guest footer (scrolled into view, `T-009` Home scrolls) (`T-007`) |
 
 ## 7. Error categories
 | Category | Meaning | First step |
@@ -160,6 +183,12 @@ appium-jogo-forca/
 | R2 account UI in Settings, sign-out (stay / sign out / offline) | 4.5–4.8 | covered |
 | R2 Settings: dark mode, guest account section | 8.1, 8.2 | covered |
 | R2 Google sheet cancel (silent, logged) | 4.9, 8.3 | covered |
-| R2 Google link, D-34 discard dialog | — | blocked: Google test user on the device + deterministic guest points (`T-004` items 3–4) |
-| R2 login, nickname, word of the day, rankings, account deletion | — | not delivered by the app yet |
+| R2 Google link with guest points, D-34 discard dialog | — | manual (operator decision, `T-008` item 4): deterministic guest points not available |
+| R2 nickname (rules, taken, saved, Home footer) | 4.10 | covered |
+| R2 Google sign-in of a guest with 0 pts | 4.11 | covered |
+| R2 rankings (daily/overall, own row, tab switching, guest login dialog) | 6.1–6.3 | covered |
+| R2 app version in Settings | 8.4 | covered |
+| R2 word of the day: card states, daily game, lost Result, guest lock | 5.1–5.5 | covered |
+| R2 word of the day won (×2 breakdown, position, nickname prompt), day turn 00:00 BRT | — | pending: the daily word is random (no deterministic win); day turn not automatable (`T-009` item 6) |
+| R2 account deletion | — | not delivered by the app yet |
 | R3 offline practice | — | not delivered by the app yet |
