@@ -108,3 +108,10 @@
   - 5c27609 feat(engagement): streak and weekly ranking, app side (R4-01)
   - af82a9f feat(practice): adopt the db's 150-word practice pack (B-007)
 - SHA-256: d4f323bc95a3e07061eaae6319359ede78770f43cf3e479877ff0b9edb951d52
+
+## T-014_20261215-0130.apk
+- Commit: 2a0d131+dirty · Built: 2026-12-15 01:30 · Flavor: devDebug · versionName 0.5.1.1 · versionCode 8
+- Requests: T-014
+- Changes since previous APK:
+  - 2a0d131 docs(roadmap): R4-01 committed 5c27609, B-008 done, T-013 open
+- SHA-256: eebc00868ae227de02d63c42d7643a24a0884888deb67c8a465b352c7da98a66

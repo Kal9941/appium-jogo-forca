@@ -26,8 +26,8 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 | `5.daily.feature` | 8 | Word of the day: card available / in progress / done, daily game badge, lost and won daily Result, guest lock, streak (0, seeded 2 → day-3 bonus), one `daily_status` per Home return | `T-009`, `T-010`, `T-013`; QA word PORTA-RETRATO + `qa_seed_streak` (db `S-003`) |
 | `6.ranking.feature` | 4 | Ranking: daily/weekly/overall with own row, quick tab switching, rotation, guest login dialog | `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` | 4 | Settings: dark mode, guest account section, Google sheet cancel, app version (T-005, T-006, T-008) | |
-| `7.offline.feature` | 6 | Offline screen (R1): launch, start a game; offline practice (R3-01): free hints, win, loss, connection back | `@offline`; 7.3–7.6 turn the phone radios off (USB) |
-| **Total** | **42** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15) | run on the operator's phone (USB) |
+| `7.offline.feature` | 7 | Offline screen (R1): launch, start a game; offline practice (R3-01): free hints, double-tap guard, win, loss, connection back | `@offline`; 7.3–7.6 turn the phone radios off (USB) |
+| **Total** | **43** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15; 7.7 on 2026-12-15) | run on the operator's phone (USB) |
 
 ---
 
@@ -83,7 +83,7 @@ appium-jogo-forca/
 | `5.daily.feature` · 5.1–5.8 | 8 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12), Settings (§10.9) · `DailyCard.js`, `QaAccountService.dailyStatus`/`seedStreak`, app log `files/forca.log` · `T-009`, `T-010`, `T-013` |
 | `6.ranking.feature` · 6.1–6.4 | 4 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` · 8.1–8.4 | 4 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008` |
-| `7.offline.feature` · 7.1–7.6 | 6 | Offline | Offline (§10.3), Game (§10.5), practice Result (§10.6) · `OfflinePage.js`, `practicePack.js` (pack read from the APK) · `T-001`, `T-011`, `T-012` |
+| `7.offline.feature` · 7.1–7.7 | 7 | Offline | Offline (§10.3), Game (§10.5), practice Result (§10.6) · `OfflinePage.js`, `practicePack.js` (pack read from the APK) · `T-001`, `T-011`, `T-012`, `T-014` |
 
 ### 6.1 `1.home.feature` — Home
 | # | L: | Scenario | Tags | What it validates |
@@ -114,7 +114,8 @@ appium-jogo-forca/
 | 7.3 | 22 | Practicing without a connection shows the practice game and free hints without the dialog | `@offline` | radios off + relaunch → Offline → practice → badge "Treino · sem pontos", "Treino", no level, "Dica grátis"; every free hint at once, no `hint_dialog`, = the pack word's hints, then "Sem mais dicas", 5 errors left (`T-011`) |
 | 7.4 | 32 | Winning a practice word offline shows the practice result and leaving returns to the offline screen | `@offline` | word found by category + length + free hints in the APK's pack → win → practice Result "Acertou!", "0 de 5", hints, note, no points/level, "Próxima palavra" + "Sair do treino"; double tap exit → Offline (`T-011`) |
 | 7.5 | 44 | Losing a practice word offline shows the practice result and the system back returns to the offline screen | `@offline` | letters absent from the word → loss → "5 de 5", offline buttons; system back → Offline (`T-011`/`T-012`) |
-| 7.6 | 56 | The connection returning mid practice keeps the word and the result offers playing for points | `@offline` | 1 miss → radios back (phone ping) → game unchanged → win → "A internet voltou", "Jogar valendo pontos", "Continuar treinando", no exit → normal "Partida" with level → back → Home (`T-011`) |
+| 7.6 | 56 | The connection returning mid practice keeps the word and the result offers playing for points | `@offline` | 1 miss → radios back (validated network in `dumpsys connectivity`) → game unchanged → win → "Conexão disponível" (`T-014`), "Jogar valendo pontos", "Continuar treinando", no exit → normal "Partida" with level → back → Home (`T-011`) |
+| 7.7 | 72 | A fast double tap on the free hint gives one hint and a tap a second later gives the next | `@offline` | radios off → practice → two taps on "Dica grátis" at once → hint 1 only, hint 2 absent at every poll for guard + 1 s, no dialog, "Dica 1 de N" → tap after 1.1 s → "Dica 2 de N" (`T-014`) |
 
 ### 6.3a `4.account.feature` — Account
 | # | L: | Scenario | Tags | What it validates |

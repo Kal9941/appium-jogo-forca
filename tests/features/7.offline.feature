@@ -67,3 +67,13 @@ Feature: Offline
     Then a normal game with the level is shown
     When the player goes back from the game
     Then the home screen is shown with its progress
+
+  @offline
+  Scenario: 7.7 A fast double tap on the free hint gives one hint and a tap a second later gives the next
+    Given the app is open on the home screen
+    When the device loses its whole network and the app is reopened
+    And the player starts practicing
+    And the player double taps the free hint fast
+    Then only one free hint is shown
+    When the player taps the free hint again after a second
+    Then the second free hint is shown

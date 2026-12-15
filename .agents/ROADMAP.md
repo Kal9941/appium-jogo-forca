@@ -4,10 +4,10 @@
 
 ## 1. Status
 - **Phase:** running — framework built (`P0-01`, 2026-12-12); scenarios run on the operator's phone over USB with the immutable `T-NNN` APKs in `docs/apk/` since `T-001` (2026-12-13). The dedicated AVD (`P0-02`) is still pending, so `P0-01` stays open by its own criterion (§8).
-- **42 scenarios** (1.1 · 2.1–2.7 · 3.1 · 4.1–4.11 · 5.1–5.8 · 6.1–6.4 · 7.1–7.6 · 8.1–8.4) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`/`@skip`: none (all 42 signed off; 5.1, 5.3–5.8, 6.4, 7.3–7.6 on 2026-12-15).
+- **43 scenarios** (1.1 · 2.1–2.7 · 3.1 · 4.1–4.11 · 5.1–5.8 · 6.1–6.4 · 7.1–7.7 · 8.1–8.4) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`/`@skip`: none (all 43 signed off; 7.7 on 2026-12-15).
 - **Device for now (operator, 2026-12-12):** the operator's phone over **USB** (`DEVICE_UDID=<usb-serial>`), installing the `T-NNN` APK from `docs/apk/` (`[R-APK]`), until the AVD (`P0-02`) exists.
-- **Queues** (open or unacknowledged only; closed requests in `LOGS.md` §1): `T-NNN` received (§6): `T-007`, `T-008`, `T-009` passed 2026-12-14 (scenarios signed off) · `T-010`..`T-013` passed 2026-12-15 (scenarios signed off) · `T-004` blocked (items 3–4; 1, 2, 5 passed) · `Q-NNN` sent (app §7): none open · `S-NNN` sent (db §6): `S-003` done 2026-12-15, acknowledged.
-- **Last commit:** 2026-12-15, `T-010`..`T-013` (5.6–5.8, 6.4, 7.3–7.6 new; 5.1, 5.3–5.5, 7.1 changed; offline practice and streak).
+- **Queues** (open or unacknowledged only; closed requests in `LOGS.md` §1): `T-NNN` received (§6): `T-007`, `T-008`, `T-009` passed 2026-12-14 (scenarios signed off) · `T-010`..`T-013` passed 2026-12-15 (scenarios signed off) · `T-014` passed 2026-12-15 (7.7 signed off) · `T-004` blocked (items 3–4; 1, 2, 5 passed) · `Q-NNN` sent (app §7): none open · `S-NNN` sent (db §6): `S-003` done 2026-12-15, acknowledged.
+- **Last commit:** 2026-12-15, `T-014` (7.7 new; 7.6 text and validated-network wait; spaced free hints).
 - **Uncommitted docs (ACF 2.2.0 mirror, 2026-12-14):** `.agents/AGENTS.md` (§0.2 QA block, `[R-QUEUE]`, §6.2/§6.3 cold), `ROADMAP.md`/`LOGS.md` (closed T-001..T-003, T-005, T-006 and A-001/A-002 archived). State: ready to commit with the session's work above; suggested commit: `docs(agents): adopt ACF 2.2.0 (QA profile, request queue archive)`.
 - **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 scenarios + README); remote `origin` = github.com/Kal9941/appium-jogo-forca (public).
 
@@ -179,6 +179,25 @@
   - (1) and (2) after db `S-003` (`qa_seed_streak`, QA daily word PORTA-RETRATO): 5.7 streak 2 → card "Sequência de 2 dias" + "Acerte hoje e ganhe +10 no 3º dia."; 5.8 win → ×2, "Sequência de 3 dias" · "+10" inside the total (= `daily_status.points` = (base + bonus) × 2 + 10), next line "aos 7 dias", done card streak 3 without the next line, position "Nº".
   - Milestones 7/15/30/60 checked by the db's pgTAP only.
 - **Ack:** 2026-12-15 (app: partial accepted; (1)–(2) wait for `S-003`; the operator's phone showed "Sequência de 1 dia" on the done card and the Semanal tab, 2026-12-14)
+- **ID:** `T-014`
+- **Date / origin:** 2026-12-15 · app deferred review minors (operator), version **0.5.1.1** (versionCode 8); APK `docs/apk/T-014_20261215-0130.apk`.
+- **What changed:**
+  - Practice Result online card: `result_text_online_title` now "Conexão disponível", body "Quer voltar a jogar valendo pontos?" (was "A internet voltou" · "Agora as palavras valem pontos de novo.").
+  - Practice free hint: a second tap on `game_button_hint` within **1 s** of a free hint is ignored (accidental double tap); taps after 1 s work as before.
+  - Practice deck: a new cycle (all words played) never opens with the word that closed the last one.
+  - Ranking opened with `RankingRoute(tab="weekly")` lands on Semanal (no screen passes it today).
+- **Impact on existing scenarios (grep of features/steps):**
+  - `7.offline.steps.js:227` expects `'A internet voltou'` → **will fail**; expected text now "Conexão disponível".
+  - `7.offline.steps.js:108` and `:129` take free hints back to back through `takeFreeHint` (`:94–100`): if two taps land within 1 s the second is ignored and `waitForVisible(GAME.hint(index))` times out — wait ≥ 1 s between free hints.
+- **Validate:**
+  - (1) 7.x on this APK with the two step updates above.
+  - (2) Practice: tap "Dica grátis" twice fast → one new hint; again after 1 s → the next hint.
+  - (3) Regression: 5.x, 6.x.
+  - Operator's phone: 0.5.1.1 installed and opened (Home on a QA account); the practice changes were not exercised there (needs the network off, not cut without the operator's leave); unit tests 255 green.
+- **Status:** passed on 2026-12-15 (APK `T-014_20261215-0130.apk`, 0.5.1.1): (1) 7.1–7.6 green on it (7.3–7.6 2x isolated, 7.1/7.2 1x) with the two step updates — "Conexão disponível" in 7.6, ≥ 1.1 s between free hints; (3) 5.x, 6.x green 1x.
+  - (2) new 7.7 (signed off 2026-12-15, 2x isolated): fast double tap on "Dica grátis" → hint 1 only, no hint 2 through the 1 s guard + 1 s; a tap after the guard → "Dica 2 de N".
+  - 7.6 now waits for a validated network in `dumpsys connectivity` (what the app reads), not a ping: the phone's wifi did not rejoin and its LTE drops ICMP, so the ping never answered. Not covered: the new deck cycle (needs 150 practice words) and `RankingRoute(tab="weekly")` (no screen passes it).
+- **Ack:** 2026-12-15 (app)
 
 ## 8. Backlog item details
 

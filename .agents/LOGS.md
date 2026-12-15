@@ -5,6 +5,8 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-15 (Testes) · 7.7 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-15 (Testes) · `T-014` · app review minors 0.5.1.1 · passed: 7.7 new (free hint double-tap guard) green 2x; 7.6 "Conexão disponível" and network proven by `dumpsys connectivity` (wifi did not rejoin, LTE drops ICMP), 7.3–7.6 green 2x, 7.1/7.2, 5.x, 6.x green 1x.
 - 2026-12-15 (Testes) · 5.1, 5.3–5.8, 6.4, 7.3–7.6 · operator "aprovados" · signed off; `@wip` removed from all 12.
 - 2026-12-15 (Testes) · `T-013`, db `S-003` · app R4-01 streak + weekly · passed: 6.4 (weekly tab, rotation), 5.7/5.8 (seeded streak, day-3 win +10 inside the total) after the db's QA helpers; streak absence in 5.1/5.3/5.5; green 2x on `T-013_20261214-2309.apk`. `S-003` acknowledged.
 - 2026-12-15 (Testes) · `T-011`, `T-012` · app R3-01 offline practice, 150-word pack · passed: 7.3–7.6 new (radios off over USB, word read from the APK's pack), 7.1 footer updated; green 2x; 7.2, 2.4, 2.5 green 1x.

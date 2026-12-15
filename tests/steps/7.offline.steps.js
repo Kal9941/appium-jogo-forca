@@ -90,12 +90,23 @@ Then('the practice game shows its badge and title without a level', async () => 
   expect(await game().errorsLeft()).toBe(5)
 })
 
-// Free hint: shown at once, never through `hint_dialog`.
+// Free hint: shown at once, never through `hint_dialog`. A tap within 1 s of the last free hint is ignored as an
+// accidental double tap (`T-014`): wait until 1.1 s have passed since the last one (condition, `R-WAIT`).
+const FREE_HINT_GUARD_MS = 1000
+async function waitFreeHintGuard(world) {
+  const since = world.lastFreeHintAt ?? 0
+  await driver.waitUntil(async () => Date.now() - since >= FREE_HINT_GUARD_MS + 100, {
+    timeout: 5000, interval: 100, timeoutMsg: 'free hint guard did not elapse',
+  })
+}
+
 async function takeFreeHint(world) {
   const index = world.practiceHints
+  await waitFreeHintGuard(world)
   await game().tap(GAME.hintButton)
   await game().waitForVisible(GAME.hint(index))
   expect(await game().count(HINT_DIALOG.dialog)).toBe(0)
+  world.lastFreeHintAt = Date.now()
   world.practiceHints++
   return game().textOf(GAME.hint(index))
 }
@@ -206,11 +217,16 @@ When('the player misses one letter of the practice word', async function () {
   this.practiceErrors = 1
 })
 
-// The device's own network back, proven by a ping from the phone (`R-WAIT`), then the app's watcher.
+// The device's own network back, proven the way the app reads it (`ConnectivityWatcher`): a non-IMS network
+// with `IS_VALIDATED` in `dumpsys connectivity` (`R-WAIT`). Not a ping: a carrier may drop ICMP (2026-12-15,
+// phone on LTE after wifi failed to rejoin).
+const validatedNetwork = async () => String(await shell(driver, 'dumpsys', ['connectivity']).catch(() => ''))
+  .split(/\r?\n/).some((l) => /NetworkAgentInfo\{/.test(l) && /IS_VALIDATED/.test(l) && !/extra: ims/.test(l))
+
 When('the device gets its network back', async () => {
   await restoreNetwork(driver)
-  await driver.waitUntil(async () => /1 received|1 packets received/.test(String(await shell(driver, 'ping', ['-c', '1', '-W', '2', '8.8.8.8']).catch(() => ''))), {
-    timeout: 60000, interval: 2000, timeoutMsg: 'the phone had no network 60000ms after the radios came back',
+  await driver.waitUntil(validatedNetwork, {
+    timeout: 90000, interval: 2000, timeoutMsg: 'no validated network 90000ms after the radios came back',
   })
 })
 
@@ -224,7 +240,7 @@ Then('the practice game is unchanged', async () => {
 Then('the practice result shows a win with one error, the hints used and that the internet is back', async function () {
   await expectPracticeResult(this, { won: true, errors: 1 })
   await result().scrollUntilVisible(RESULT.playOnline)
-  expect(await result().textOf(RESULT.onlineTitle)).toBe('A internet voltou')
+  expect(await result().textOf(RESULT.onlineTitle)).toBe('Conexão disponível') // `T-014` (was "A internet voltou")
   expect(await result().labelOf(RESULT.playOnline)).toBe('Jogar valendo pontos')
   expect(await result().labelOf(RESULT.practiceNext)).toBe('Continuar treinando')
   expect(await result().count(RESULT.practiceExit)).toBe(0)
@@ -248,4 +264,43 @@ When('the player goes back from the game', async () => {
 Then('the home screen is shown with its progress', async () => {
   await new HomePage(driver).waitForVisible(HOME.progressCard, 20000)
   expect(await offline().count(OFFLINE.title)).toBe(0)
+})
+
+// ---- 7.7 A fast double tap on the free hint gives one hint; a tap after 1 s gives the next (`T-014`)
+
+When('the player double taps the free hint fast', async function () {
+  const el = await game().waitForVisible(GAME.hintButton)
+  const { x, y } = await el.getLocation()
+  const { width, height } = await el.getSize()
+  const point = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) }
+  await driver.execute('mobile: clickGesture', point)
+  await driver.execute('mobile: clickGesture', point)
+  this.doubleTapAt = Date.now()
+})
+
+// The first hint must appear (sentinel); the second must stay absent through the whole guard window and a margin
+// (every poll checked, `[R-AFP]`).
+Then('only one free hint is shown', async function () {
+  await game().waitForVisible(GAME.hint(0))
+  let polls = 0
+  await driver.waitUntil(async () => {
+    polls++
+    if ((await game().count(GAME.hint(1))) > 0) throw new Error('a second free hint appeared after a fast double tap')
+    return Date.now() - this.doubleTapAt >= FREE_HINT_GUARD_MS + 1000
+  }, { timeout: 10000, interval: 200 })
+  expect(polls).toBeGreaterThan(1)
+  expect(await game().count(HINT_DIALOG.dialog)).toBe(0)
+  expect(await game().textOf(GAME.hintLabel)).toMatch(/^Dica 1 de \d+$/)
+  this.practiceHints = 1
+  this.lastFreeHintAt = this.doubleTapAt
+})
+
+When('the player taps the free hint again after a second', async function () {
+  await takeFreeHint(this)
+})
+
+Then('the second free hint is shown', async () => {
+  expect(await game().count(GAME.hint(1))).toBe(1)
+  expect(await game().textOf(GAME.hintLabel)).toMatch(/^Dica 2 de \d+$/)
+  expect(await game().count(HINT_DIALOG.dialog)).toBe(0)
 })
