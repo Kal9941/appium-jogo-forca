@@ -196,8 +196,11 @@ appium-jogo-forca/
 | R2 nickname (rules, taken, saved, Home footer) | 4.10 | covered |
 | R2 Google sign-in of a guest with 0 pts | 4.11 | covered |
 | R2 rankings (daily/overall, own row, tab switching, guest login dialog) | 6.1–6.3 | covered |
+| R4 weekly ranking (tab order, caption, own row without points, rotation) | 6.4 | covered; `RankingRoute(tab="weekly")` entry: no screen passes it |
 | R2 app version in Settings | 8.4 | covered |
 | R2 word of the day: card states, daily game, lost Result, guest lock | 5.1–5.5 | covered |
-| R2 word of the day won (×2 breakdown, position, nickname prompt), day turn 00:00 BRT | — | pending: the daily word is random (no deterministic win); day turn not automatable (`T-009` item 6) |
+| R2-05 daily polish: done card opens the Result without the board, one `daily_status` per Home return, locked card border | 5.4–5.6 | covered (border by eye on the attached screenshot) |
+| R4 streak: absent at 0, seeded 2 → card next bonus, day-3 win +10 inside the total | 5.1, 5.3, 5.5, 5.7, 5.8 | covered via db `S-003`; milestones 7/15/30/60 by the db's pgTAP |
+| R2 word of the day won (×2, position), nickname prompt, day turn 00:00 BRT | 5.8 | won ×2 + position covered (QA daily word PORTA-RETRATO, `S-003`); nickname prompt pending (needs a QA account without a nickname); day turn not automatable (`T-009` item 6) |
 | R2 account deletion | — | not delivered by the app yet |
-| R3 offline practice | — | not delivered by the app yet |
+| R3 offline practice: practice game, free hints + double-tap guard, win/loss Result, exit/back, connection back → play for points | 7.3–7.7 | covered; new deck cycle not automated (150 words) |
