@@ -293,6 +293,8 @@ One monospaced code block, read on the spot: `BACKLOG` (`ROADMAP.md` §2) · `RE
 - The open keyboard covers the bottom button and the tap falls on the Gboard: close it with BACK only if `dumpsys input_method` shows `mInputShown=true`.
 - After airplane mode off, the emulator may take minutes to mark the network `VALIDATED`: prove reconnection by the app's behavior, not by the system flag.
 - In Git Bash, `adb pull /sdcard/x` becomes a Windows path: export `MSYS_NO_PATHCONV=1` in helpers.
+- 2026-12-15 (`T-011`): on the phone the per-package firewall (`cmd connectivity` chain3) cuts the app but the system still reports internet `VALIDATED`, so screens that read that flag (practice Result "A internet voltou") see online → `disableNetwork(driver, { radios: true })` turns wifi and data off over **USB** (never over adb wifi); `restoreNetwork` undoes only what this worker turned off.
+- 2026-12-15 (`T-011`): words of the offline practice are read from the APK under test (`tests/support/practicePack.js`, `assets/practice/words.json`); first hints repeat inside a category → identify by category + letter count + more free hints.
 - 2026-12-12 (operator's POCO, HyperOS): over adb **wifi** every `adb install` fails `INSTALL_FAILED_USER_RESTRICTED` (Appium's `io.appium.settings`/UiAutomator2 server) → use **USB** (`<usb-serial>`). Screen dozing + secure lock puts the app under `com.miui.aod` (dump of systemui only) → `svc power stayon usb` and the operator unlocks once. `signInAnonymously -> offline (~100 ms)` in `logcat -s Forca` = the phone has no network (`dumpsys connectivity` → `Active default network: none`), not an app bug.
 
 ## 12. Editing `.agents/*.md`, `README.md` and `docs/*.md` by tool `[R-EDIT]`
@@ -308,5 +310,5 @@ One monospaced code block, read on the spot: `BACKLOG` (`ROADMAP.md` §2) · `RE
 | Word of the day (R2) | `5.daily.feature` |
 | Rankings (R2) | `6.ranking.feature` |
 | Settings (dark mode, account section, R2) | `8.settings.feature` (account/sign-out flows stay in `4.account.feature`) |
-| Offline (no connection, R3 practice) | `7.offline.feature` (planned) |
+| Offline (no connection, R3 practice) | `7.offline.feature` |
 - A request (`T-NNN`, a bug the operator reports) is first located in `PROJECT_CONTEXT.md` §6 (grep by screen/tag); then written in the owning feature at the next free index as `@wip` — never a new feature for one request, never left only as a backlog item.

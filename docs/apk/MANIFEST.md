@@ -75,3 +75,36 @@
   - 4cb99bc docs(roadmap): point R2 plan 3 records at 509a5fd and add word-of-the-day polish backlog
   - 509a5fd feat(daily): add word of the day card, daily game and daily result
 - SHA-256: 9c61296198b5fb00605c0ab23e0c3d3e7c96834116f634d1589d5c9cf5094767
+
+## T-010_20261214-1917.apk
+- Commit: 0fc89c6+dirty · Built: 2026-12-14 19:17 · Flavor: devDebug · versionName 0.3.1.1 · versionCode 4
+- Requests: T-010
+- Changes since previous APK:
+  - 0fc89c6 chore(skills): request-monitor reads pt-BR queues (ACF 2.3.1)
+  - 8daf2f7 docs(agents): adopt ACF 2.3.0 rules and the request-monitor skill
+  - 1ea2ce8 docs(agents): add Git Bash adb path and single-pop navigation lessons
+  - 50e8169 docs(agents): adopt ACF 2.2.0 (profile rules, request queue archive, LOGS lint)
+- SHA-256: 4451a739ce734861090a966d4f19a35daaa3a40846ac15a0a1d6125f99ce4dad
+
+## T-011_20261214-2030.apk
+- Commit: 2bc30fe+dirty · Built: 2026-12-14 20:30 · Flavor: devDebug · versionName 0.4.0.1 · versionCode 5
+- Requests: T-011
+- Changes since previous APK:
+  - 2bc30fe docs(roadmap): point R2-05 records at 92151d8
+  - 92151d8 fix(daily): polish the word of the day (R2-05)
+- SHA-256: ed158cfb6e701b049fd0c2266d81c88e8ecf15e59d7bcbf932074a18a85a0299
+
+## T-012_20261214-2133.apk
+- Commit: 944b6fd+dirty · Built: 2026-12-14 21:33 · Flavor: devDebug · versionName 0.4.0.2 · versionCode 6
+- Requests: T-012
+- Changes since previous APK:
+  - 944b6fd feat(practice): offline practice from the no-connection screen (R3-01)
+- SHA-256: 777142617bbf08816b7017ad1a5c5b01d7cd4da4f5317f31c7b83a35f350cdaa
+
+## T-013_20261214-2309.apk
+- Commit: 5c27609+dirty · Built: 2026-12-14 23:09 · Flavor: devDebug · versionName 0.5.0.1 · versionCode 7
+- Requests: T-013
+- Changes since previous APK:
+  - 5c27609 feat(engagement): streak and weekly ranking, app side (R4-01)
+  - af82a9f feat(practice): adopt the db's 150-word practice pack (B-007)
+- SHA-256: d4f323bc95a3e07061eaae6319359ede78770f43cf3e479877ff0b9edb951d52

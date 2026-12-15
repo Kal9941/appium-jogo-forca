@@ -5,6 +5,7 @@ export const OFFLINE = {
   icon: 'offline_image_icon',
   title: 'offline_text_title',
   retry: 'offline_button_retry',
+  practice: 'offline_button_practice', // R3-01, `T-011`
   footer: 'offline_text_footer',
 }
 

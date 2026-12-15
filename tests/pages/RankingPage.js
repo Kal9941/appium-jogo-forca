@@ -7,6 +7,7 @@ export const RANKING = {
   back: 'ranking_button_back',
   title: 'ranking_text_title',
   tabDaily: 'ranking_tab_daily',
+  tabWeekly: 'ranking_tab_weekly', // R4-01, `T-013`
   tabOverall: 'ranking_tab_overall',
   caption: 'ranking_text_caption',
   list: 'ranking_list',

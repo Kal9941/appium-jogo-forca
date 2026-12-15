@@ -5,6 +5,10 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-15 (Testes) · 5.1, 5.3–5.8, 6.4, 7.3–7.6 · operator "aprovados" · signed off; `@wip` removed from all 12.
+- 2026-12-15 (Testes) · `T-013`, db `S-003` · app R4-01 streak + weekly · passed: 6.4 (weekly tab, rotation), 5.7/5.8 (seeded streak, day-3 win +10 inside the total) after the db's QA helpers; streak absence in 5.1/5.3/5.5; green 2x on `T-013_20261214-2309.apk`. `S-003` acknowledged.
+- 2026-12-15 (Testes) · `T-011`, `T-012` · app R3-01 offline practice, 150-word pack · passed: 7.3–7.6 new (radios off over USB, word read from the APK's pack), 7.1 footer updated; green 2x; 7.2, 2.4, 2.5 green 1x.
+- 2026-12-15 (Testes) · `T-010` · app R2-05 daily polish · passed: 5.4 frame poll, 5.5 locked-card screenshot, 5.6 one `daily_status` per Home return (app log); 5.1–5.5, 8.4 re-run green.
 - 2026-12-14 (Testes) · 4.10, 4.11, 5.1–5.5, 6.1–6.3, 8.4 · operator "aprovados" · signed off; `@wip` removed from all 11.
 - 2026-12-14 (Testes) · `T-009` · app R2 plan 3 · passed: 5.1–5.5 new (daily finished by losing), green 2x on `T-009_20261214-1436.apk`; impacted regression only (operator): 1.1, 4.3–4.5, 4.7, 4.9, 6.3 fixed for the scrolling Home, green 1x.
 - 2026-12-14 (Testes) · `T-007`, `T-008` · app nickname/ranking, version · passed: 4.10 green 2x on `T-008` (missing "Salvar" fixed by the app); 8.4, 4.11 (Google sign-in) new, green 2x; nickname `qa_teste_<6>`.

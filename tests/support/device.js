@@ -44,19 +44,43 @@ export async function restoreClock(driver) {
 // emulator may take minutes to mark the network VALIDATED: prove reconnection by the app's behavior,
 // not the system flag (AGENTS.md §10). On a real phone wifi is the adb channel itself: the system firewall
 // denies network to the app package only (`cmd connectivity` chain3), so adb/Appium stay up.
-export async function disableNetwork(driver) {
+// `{ radios: true }`: the device itself loses its network (wifi and mobile data off), for screens that read
+// the system's VALIDATED flag (practice Result, `T-011`), which the per-package firewall leaves on. Only on a
+// USB phone (serial without ':') or the AVD: a wifi adb link would drop with the radio.
+export const isUsbPhone = () => isRealDevice() && !String(env.device.udid).includes(':')
+// What this worker turned off, so a second restore (step, then afterScenario) is a no-op.
+let radiosOff = false
+let firewallOn = false
+
+export async function disableNetwork(driver, { radios = false } = {}) {
+  if (radios && isUsbPhone()) {
+    await shell(driver, 'cmd', ['wifi', 'set-wifi-enabled', 'disabled'])
+    await shell(driver, 'svc', ['data', 'disable'])
+    radiosOff = true
+    return
+  }
+  if (radios && isRealDevice()) throw new Error('disableNetwork({ radios }) needs a USB phone or the AVD: a wifi adb link drops with the radio')
   if (isRealDevice()) {
     await shell(driver, 'cmd', ['connectivity', 'set-chain3-enabled', 'true'])
     await shell(driver, 'cmd', ['connectivity', 'set-package-networking-enabled', 'false', env.app.appPackage])
+    firewallOn = true
     return
   }
   await driver.execute('mobile: setConnectivity', { wifi: false, data: false })
 }
 
 export async function restoreNetwork(driver) {
+  if (radiosOff) {
+    await shell(driver, 'cmd', ['wifi', 'set-wifi-enabled', 'enabled'])
+    await shell(driver, 'svc', ['data', 'enable'])
+    radiosOff = false
+    return
+  }
   if (isRealDevice()) {
+    if (!firewallOn) return
     await shell(driver, 'cmd', ['connectivity', 'set-package-networking-enabled', 'true', env.app.appPackage])
     await shell(driver, 'cmd', ['connectivity', 'set-chain3-enabled', 'false'])
+    firewallOn = false
     return
   }
   await driver.execute('mobile: setConnectivity', { wifi: true, data: true })

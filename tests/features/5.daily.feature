@@ -1,14 +1,15 @@
 Feature: Word of the day
   The word-of-the-day card on Home and the daily game (app R2 plan 3, `T-009`): one attempt per BRT day, ×2
-  points, its own Result with the position line. The daily word is random (db D-20), so the suite finishes it
-  by losing (rare letters first), never by a non-deterministic win. `qa_reset_player` also resets the QA
-  account's daily attempt.
+  points, its own Result with the position line. The QA account's daily word is always PORTA-RETRATO (db
+  `S-003`): 5.1–5.4 lose it with rare letters, 5.8 wins it. `qa_reset_player` also resets the QA account's
+  daily attempt; `qa_seed_streak(N)` gives it an N-day streak (`T-013`).
 
   Scenario: 5.1 A signed-in account sees the word of the day available on the home screen
     Given the QA account has 99 points
     And the app is launched with the QA login
     And the home screen shows the QA account's level and 99 points
     Then the word of the day card is available
+    And the word of the day card shows no streak for an account without one
 
   Scenario: 5.2 Leaving the word of the day after a miss shows it in progress on the home screen
     Given the QA account has 99 points
@@ -27,23 +28,53 @@ Feature: Word of the day
     When the player opens the word of the day
     And the player keeps guessing letters until the game is over
     Then the daily result says the word of the day was lost with 0 points
+    And the daily result shows no streak
     When the player opens the ranking from the daily result
     Then the ranking opens on the daily tab
     When the player goes back from the ranking
     Then the word of the day card says it is done without points
+    And the word of the day card shows no streak for an account without one
 
   Scenario: 5.4 Tapping the finished word of the day opens its result directly
     Given the QA account has 99 points
     And the app is launched with the QA login
     And the home screen shows the QA account's level and 99 points
     And the player has lost the word of the day and gone back home
-    When the player opens the word of the day
-    Then the daily result of the lost word of the day is shown with no keyboard
+    When the player opens the finished word of the day watching every frame
+    Then no frame showed the word or a key before the daily result
+    And the daily result of the lost word of the day is shown with no keyboard
 
   Scenario: 5.5 A guest tapping the word of the day gets the login dialog and can dismiss it
     Given the app is open on the home screen
     Then the word of the day card is locked for the guest
+    And the locked card screenshot is attached for a visual check
+    And the locked card shows no streak
     When the guest taps the word of the day card
     Then the login dialog invites the guest to sign in for the word of the day
     When the guest dismisses the login dialog
     Then the login dialog is closed and the guest stays on the home screen
+
+  Scenario: 5.6 Coming back to the home screen reads the word of the day once
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the word of the day card is available
+    When the player opens the settings screen
+    And the player goes back from the settings screen
+    Then the app log shows a single word of the day read after the home screen came back
+
+  Scenario: 5.7 An account with a 2-day streak sees it and the next bonus on the word of the day card
+    Given the QA account has 0 points, a nickname and a 2-day streak
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 0 points
+    Then the word of the day card shows a 2-day streak and the bonus of the third day
+
+  Scenario: 5.8 Winning the word of the day on the third day adds the streak bonus to the total
+    Given the QA account has 0 points, a nickname and a 2-day streak
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 0 points
+    When the player opens the word of the day
+    And the player wins the QA word of the day
+    Then the daily result shows the doubled points, the 3-day streak bonus inside the total and the next bonus
+    When the player goes home from the daily result
+    Then the word of the day card shows it won with a 3-day streak and no next bonus

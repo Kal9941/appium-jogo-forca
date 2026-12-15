@@ -1,12 +1,18 @@
 import { Given, When, Then } from '@wdio/cucumber-framework'
 import { expect, driver } from '@wdio/globals'
+import path from 'node:path'
+import { BasePage } from '../pages/BasePage.js'
+import { shell } from '../support/device.js'
+import { loadEnv } from '../support/loadEnv.js'
 import { HomePage } from '../pages/HomePage.js'
 import { GamePage, GAME } from '../pages/GamePage.js'
 import { ResultPage, RESULT } from '../pages/ResultPage.js'
 import { RankingPage, RANKING, LOGIN_DIALOG } from '../pages/RankingPage.js'
 import { DailyCard, DAILY } from '../pages/DailyCard.js'
 import { QaAccountService } from '../services/QaAccountService.js'
+import { freeNickname } from './4.account.steps.js'
 
+const env = loadEnv()
 const home = () => new HomePage(driver)
 const card = () => new DailyCard(driver)
 const game = () => new GamePage(driver)
@@ -148,6 +154,26 @@ Given('the player has lost the word of the day and gone back home', async functi
   await home().waitUntilLoaded()
 })
 
+// `T-010` (a): the done card shows only `game_loading` until the Result, never the board. Every poll until the
+// daily badge must find neither the word nor a key; at least one poll must have run (`[R-AFP]`).
+When('the player opens the finished word of the day watching every frame', async function () {
+  await home().waitUntilLoaded()
+  await card().open()
+  const board = 'android=new UiSelector().resourceIdMatches("^game_(text_word|key_[a-z])$")'
+  this.frames = { polls: 0, boardSeen: [] }
+  await driver.waitUntil(async () => {
+    this.frames.polls++
+    const seen = await driver.$$(board)
+    for (const el of seen) this.frames.boardSeen.push(await el.getAttribute('resource-id').catch(() => '?'))
+    return (await result().count(RESULT.dailyBadge)) > 0
+  }, { timeout: 20000, interval: 50, timeoutMsg: 'the daily result badge did not appear in 20000ms after tapping the done card' })
+})
+
+Then('no frame showed the word or a key before the daily result', async function () {
+  expect(this.frames.polls).toBeGreaterThan(0)
+  expect(this.frames.boardSeen).toEqual([])
+})
+
 Then('the daily result of the lost word of the day is shown with no keyboard', async function () {
   await result().waitUntilLoaded()
   expect(await result().count(GAME.key('a'))).toBe(0)
@@ -164,7 +190,146 @@ Then('the word of the day card is locked for the guest', async () => {
   expect(await card().count(DAILY.button)).toBe(0)
 })
 
+// `T-010` (e): the locked card's dashed border is a visual check — the card's screenshot is attached to the
+// report and saved under the session's report folder for a person to look at.
+Then('the locked card screenshot is attached for a visual check', async function () {
+  const el = await card().waitForVisible(DAILY.card)
+  const file = path.join('tests', 'reports', process.env.SESSION_LABEL, 'daily-card-locked.png')
+  await el.saveScreenshot(file)
+  this.attach(await el.takeElementScreenshot(el.elementId), 'base64:image/png')
+})
+
 When('the guest taps the word of the day card', async () => {
   await card().open()
   await home().waitForVisible(LOGIN_DIALOG.title)
+})
+
+// ---- 5.6 Coming back to the home screen reads the word of the day once
+
+// `T-010` (b): one `daily_status` per Home return. The app's debug log (`files/forca.log`, dev flavor) has one
+// line per call; count the `rpc daily_status` lines after the LAST `event screen Home`, once the call landed
+// and the card settled (exactly 1, never 0: `[R-AFP]`).
+const readAppLog = async () => String(await shell(driver, 'run-as', [env.app.appPackage, 'cat', 'files/forca.log']))
+const dailyReadsSinceHome = (log) => {
+  const lines = log.split(/\r?\n/)
+  const last = lines.map((l, i) => (/ event screen Home$/.test(l) ? i : -1)).filter((i) => i >= 0).pop()
+  if (last === undefined) return null
+  return lines.slice(last + 1).filter((l) => / rpc daily_status /.test(l)).length
+}
+
+Then('the app log shows a single word of the day read after the home screen came back', async () => {
+  await home().waitUntilLoaded()
+  await card().waitUntilShown()
+  await driver.waitUntil(async () => (dailyReadsSinceHome(await readAppLog()) ?? 0) >= 1, {
+    timeout: 15000, interval: 500, timeoutMsg: 'no "rpc daily_status" in the app log 15000ms after Home came back',
+  })
+  // A second call, if any, lands within the same refresh: keep reading for 3 s, leave early on a second one.
+  let reads = 1
+  for (let i = 0; i < 6 && reads === 1; i++) {
+    await driver.pause(500) // polling interval inside a loop with an explicit exit condition (`R-WAIT`)
+    reads = dailyReadsSinceHome(await readAppLog())
+  }
+  expect(reads).toBe(1)
+})
+
+// ---- Streak absence (R4-01, `T-013`): `qa_reset_player` deleted the QA games, so the streak is 0 — the card
+// and the daily Result show no streak line. The card title / Result badge are the sentinels (`[R-AFP]`).
+
+Then('the word of the day card shows no streak for an account without one', async () => {
+  await card().waitUntilShown()
+  expect((await QaAccountService.dailyStatus()).streak).toBe(0)
+  expect(await card().count(DAILY.title)).toBe(1)
+  expect(await card().count(DAILY.streak)).toBe(0)
+  expect(await card().count(DAILY.streakNext)).toBe(0)
+})
+
+Then('the daily result shows no streak', async () => {
+  expect(await result().count(RESULT.dailyBadge)).toBe(1)
+  await result().scrollUntilVisible(RESULT.ranking)
+  expect(await result().count(RESULT.streak)).toBe(0)
+  expect(await result().count(RESULT.streakNext)).toBe(0)
+  expect((await QaAccountService.dailyStatus()).streak).toBe(0)
+})
+
+Then('the locked card shows no streak', async () => {
+  expect(await card().count(DAILY.title)).toBe(1)
+  expect(await card().count(DAILY.streak)).toBe(0)
+  expect(await card().count(DAILY.streakNext)).toBe(0)
+})
+
+// ---- 5.7 / 5.8 Streak with a seeded history (`T-013` items 1 and 2, db `S-003`)
+// `qa_seed_streak(N)`: N won dailies ending yesterday; the QA daily word is always PORTA-RETRATO, so the suite
+// wins it on purpose. 0 points keeps the win below level 2 (no Level up screen in between).
+
+const QA_DAILY_WORD = 'PORTA-RETRATO'
+const streakText = (n) => `Sequência de ${n} ${n === 1 ? 'dia' : 'dias'}`
+const signedInt = (text) => Number(text.replace(/[^\d−-]/g, '').replace('−', '-'))
+
+Given('the QA account has {int} points, a nickname and a {int}-day streak', async function (points, days) {
+  expect((await QaAccountService.resetPlayer(points)).totalPoints).toBe(points)
+  this.nickname = freeNickname()
+  expect((await QaAccountService.setNickname(this.nickname)).nickname).toBe(this.nickname)
+  const seeded = await QaAccountService.seedStreak(days)
+  expect(seeded.streak).toBe(days)
+  this.seeded = seeded
+})
+
+Then('the word of the day card shows a 2-day streak and the bonus of the third day', async function () {
+  await card().waitUntilShown()
+  const server = await QaAccountService.dailyStatus()
+  expect({ state: server.state, streak: server.streak, nextMilestone: server.nextMilestone }).toEqual({ state: 'available', streak: 2, nextMilestone: 3 })
+  expect(await card().textOf(DAILY.streak)).toBe(streakText(2))
+  expect(await card().textOf(DAILY.streakNext)).toBe(`Acerte hoje e ganhe +${server.nextBonus} no 3º dia.`)
+  expect(await card().labelOf(DAILY.button)).toBe('Jogar agora')
+})
+
+When('the player wins the QA word of the day', async function () {
+  await game().waitUntilLoaded()
+  expect(await game().textOf(DAILY.gameBadge)).toBe(BADGE)
+  const letters = [...new Set(QA_DAILY_WORD.toLowerCase().replace(/[^a-z]/g, ''))]
+  for (const letter of letters) {
+    const outcome = await game().guess(letter)
+    if (outcome.ended) break
+    expect(outcome.errorsAfter).toBe(outcome.errorsBefore) // every letter is in the word
+  }
+  await result().waitUntilLoaded()
+})
+
+Then('the daily result shows the doubled points, the 3-day streak bonus inside the total and the next bonus', async function () {
+  expect(await result().textOf(RESULT.dailyBadge)).toBe(BADGE)
+  expect(await result().textOf(RESULT.title)).toBe('Acertou!')
+  expect(await result().textOf(RESULT.word)).toBe(QA_DAILY_WORD)
+  expect(await result().textOf(RESULT.dailyMultiplier)).toBe('×2')
+  const base = signedInt(await result().textOf(RESULT.base))
+  const bonus = signedInt(await result().textOf(RESULT.bonus))
+  expect(await result().count(RESULT.hints)).toBe(0)
+  await result().scrollUntilVisible(RESULT.streak)
+  expect(await result().textOf(`${RESULT.streak}_label`)).toBe(streakText(3))
+  expect(await result().textOf(RESULT.streak)).toBe('+10')
+  const server = await QaAccountService.dailyStatus()
+  expect({ state: server.state, won: server.won, streak: server.streak, nextMilestone: server.nextMilestone }).toEqual({ state: 'done', won: true, streak: 3, nextMilestone: 7 })
+  expect(server.points).toBe((base + bonus) * 2 + 10) // ×2 first, the streak bonus outside it
+  expect(signedInt(await result().textOf(RESULT.total))).toBe(server.points)
+  await result().scrollUntilVisible(RESULT.streakNext)
+  expect(await result().textOf(RESULT.streakNext)).toBe(`Próximo bônus aos 7 dias: +${server.nextBonus}. Errar ou pular um dia zera a sequência.`)
+  this.dailyPoints = server.points
+  this.dailyPosition = server.position
+})
+
+When('the player goes home from the daily result', async () => {
+  await result().scrollUntilVisible(RESULT.home)
+  await result().tapHome()
+  await home().waitUntilLoaded()
+})
+
+Then('the word of the day card shows it won with a 3-day streak and no next bonus', async function () {
+  await card().waitUntilShown()
+  await driver.waitUntil(async () => (await card().textOf(DAILY.title).catch(() => '')) === 'Palavra do dia feita', {
+    timeout: 15000, interval: 500, timeoutMsg: 'the word of the day card did not switch to "Palavra do dia feita" in 15000ms',
+  })
+  expect(await card().textOf(DAILY.state)).toBe(`${QA_DAILY_WORD} · +${this.dailyPoints} pts. Volta à meia-noite.`)
+  expect(await card().textOf(DAILY.streak)).toBe(streakText(3))
+  expect(await card().count(DAILY.streakNext)).toBe(0)
+  expect(typeof this.dailyPosition).toBe('number') // the account has a nickname
+  expect(await card().textOf(DAILY.position)).toBe(`${this.dailyPosition}º`)
 })

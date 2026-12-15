@@ -23,11 +23,11 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 | `2.game.feature` | 7 | Game, hints, loss, resume (back, app kill) | win/score/level up wait for `S-001` |
 | `3.levels.feature` | 1 | Points and levels | |
 | `4.account.feature` | 11 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, Google sign-in | `T-003`…`T-008`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
-| `5.daily.feature` | 5 | Word of the day: card available / in progress / done, daily game badge, lost daily Result, guest lock | `T-009` |
-| `6.ranking.feature` | 3 | Ranking: daily/overall with own row, quick tab switching, guest login dialog | `T-007`, `T-008` |
+| `5.daily.feature` | 8 | Word of the day: card available / in progress / done, daily game badge, lost and won daily Result, guest lock, streak (0, seeded 2 → day-3 bonus), one `daily_status` per Home return | `T-009`, `T-010`, `T-013`; QA word PORTA-RETRATO + `qa_seed_streak` (db `S-003`) |
+| `6.ranking.feature` | 4 | Ranking: daily/weekly/overall with own row, quick tab switching, rotation, guest login dialog | `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` | 4 | Settings: dark mode, guest account section, Google sheet cancel, app version (T-005, T-006, T-008) | |
-| `7.offline.feature` | 2 | Offline screen (R1): launch, start a game | `@offline` |
-| **Total** | **34** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14) | run on the operator's phone (USB) |
+| `7.offline.feature` | 6 | Offline screen (R1): launch, start a game; offline practice (R3-01): free hints, win, loss, connection back | `@offline`; 7.3–7.6 turn the phone radios off (USB) |
+| **Total** | **42** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15) | run on the operator's phone (USB) |
 
 ---
 
@@ -80,10 +80,10 @@ appium-jogo-forca/
 | `2.game.feature` · 2.1–2.7 | 7 | Game | Game + hint dialog (§10.5), Result (§10.6) · `GamePage.js`, `ResultPage.js` |
 | `3.levels.feature` · 3.1 | 1 | Points and levels | Points (§10.2) · `PointsPage.js` |
 | `4.account.feature` · 4.1–4.11 | 11 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI) · `QaAccountService.js`, `NicknameDialog.js` · `T-003`, `T-004`, `T-007`, `T-008` |
-| `5.daily.feature` · 5.1–5.5 | 5 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12) · `DailyCard.js`, `QaAccountService.dailyStatus` · `T-009` |
-| `6.ranking.feature` · 6.1–6.3 | 3 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008` |
+| `5.daily.feature` · 5.1–5.8 | 8 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12), Settings (§10.9) · `DailyCard.js`, `QaAccountService.dailyStatus`/`seedStreak`, app log `files/forca.log` · `T-009`, `T-010`, `T-013` |
+| `6.ranking.feature` · 6.1–6.4 | 4 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` · 8.1–8.4 | 4 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008` |
-| `7.offline.feature` · 7.1–7.2 | 2 | Offline | Offline (§10.3), Game (§10.5) · `OfflinePage.js` · `T-001` |
+| `7.offline.feature` · 7.1–7.6 | 6 | Offline | Offline (§10.3), Game (§10.5), practice Result (§10.6) · `OfflinePage.js`, `practicePack.js` (pack read from the APK) · `T-001`, `T-011`, `T-012` |
 
 ### 6.1 `1.home.feature` — Home
 | # | L: | Scenario | Tags | What it validates |
@@ -109,8 +109,12 @@ appium-jogo-forca/
 ### 6.4 `7.offline.feature` — Offline
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 7.1 | 6 | Opening the app without a connection shows the offline screen and retry recovers it | `@offline` | network off + relaunch → "Sem conexão", retry label, footer; network back + retry → Home |
+| 7.1 | 6 | Opening the app without a connection shows the offline screen and retry recovers it | `@offline` | network off + relaunch → "Sem conexão", retry label, "Treinar sem internet", footer "No treino as palavras não valem pontos…" (`T-011`); network back + retry → Home |
 | 7.2 | 14 | Starting a game without a connection shows the offline screen and retry opens the game | `@offline` | Home → network off → play → "Sem conexão", retry label, footer; network back + retry → Game "Partida", no offline title (`T-001` item 8) |
+| 7.3 | 22 | Practicing without a connection shows the practice game and free hints without the dialog | `@offline` | radios off + relaunch → Offline → practice → badge "Treino · sem pontos", "Treino", no level, "Dica grátis"; every free hint at once, no `hint_dialog`, = the pack word's hints, then "Sem mais dicas", 5 errors left (`T-011`) |
+| 7.4 | 32 | Winning a practice word offline shows the practice result and leaving returns to the offline screen | `@offline` | word found by category + length + free hints in the APK's pack → win → practice Result "Acertou!", "0 de 5", hints, note, no points/level, "Próxima palavra" + "Sair do treino"; double tap exit → Offline (`T-011`) |
+| 7.5 | 44 | Losing a practice word offline shows the practice result and the system back returns to the offline screen | `@offline` | letters absent from the word → loss → "5 de 5", offline buttons; system back → Offline (`T-011`/`T-012`) |
+| 7.6 | 56 | The connection returning mid practice keeps the word and the result offers playing for points | `@offline` | 1 miss → radios back (phone ping) → game unchanged → win → "A internet voltou", "Jogar valendo pontos", "Continuar treinando", no exit → normal "Partida" with level → back → Home (`T-011`) |
 
 ### 6.3a `4.account.feature` — Account
 | # | L: | Scenario | Tags | What it validates |
@@ -138,11 +142,14 @@ appium-jogo-forca/
 ### 6.3d `5.daily.feature` — Word of the day
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 5.1 | 7 | A signed-in account sees the word of the day available on the home screen | — | QA 99 pts → card "Palavra do dia · ×2", "Uma tentativa. Troca à meia-noite.", "Jogar agora", no position/retry; `daily_status` available |
-| 5.2 | 13 | Leaving the word of the day after a miss shows it in progress on the home screen | — | card → Game badge "Palavra do dia · ×2"; rare letters until one miss → back → "Continuar", "N erros restantes. Vale até a meia-noite."; `daily_status` in_progress with the same N |
-| 5.3 | 23 | Losing the word of the day shows its result, the daily ranking and the card done | — | play to the loss → daily Result: badge, "Não foi dessa vez", "0", no ×2 row nor rank, "Você não pontuou hoje…", "Ver ranking" (no "Próxima palavra"); `daily_status` done/lost → Ranking Diário → back → card "Palavra do dia feita", "<PALAVRA> · não pontuou." |
-| 5.4 | 35 | Tapping the finished word of the day opens its result directly | — | lost daily → Home → card → daily Result with the same word, no keyboard |
-| 5.5 | 43 | A guest tapping the word of the day gets the login dialog and can dismiss it | — | guest card "Palavra do dia · pontos em dobro", "Entre com Google…", no button → `login_dialog` → "Agora não" → Home |
+| 5.1 | 7 | A signed-in account sees the word of the day available on the home screen | — | QA 99 pts → card "Palavra do dia · ×2", "Uma tentativa. Troca à meia-noite.", "Jogar agora", no position/retry; `daily_status` available; streak 0 → no `home_text_daily_streak`/`_next` (`T-013`) |
+| 5.2 | 14 | Leaving the word of the day after a miss shows it in progress on the home screen | — | card → Game badge "Palavra do dia · ×2"; rare letters until one miss → back → "Continuar", "N erros restantes. Vale até a meia-noite."; `daily_status` in_progress with the same N |
+| 5.3 | 24 | Losing the word of the day shows its result, the daily ranking and the card done | — | play to the loss → daily Result: badge, "Não foi dessa vez", "0", no ×2 row nor rank nor streak rows, "Você não pontuou hoje…", "Ver ranking" (no "Próxima palavra"); `daily_status` done/lost, streak 0 → Ranking Diário → back → card "Palavra do dia feita", "<PALAVRA> · não pontuou.", no streak (`T-013`) |
+| 5.4 | 38 | Tapping the finished word of the day opens its result directly | — | lost daily → Home → card, polled every 50 ms: no `game_text_word`/`game_key_*` before the daily badge (`T-010`) → daily Result with the same word, no keyboard |
+| 5.5 | 47 | A guest tapping the word of the day gets the login dialog and can dismiss it | — | guest card "Palavra do dia · pontos em dobro", "Entre com Google…", no button, no streak lines; card screenshot attached (dashed border, `T-010`) → `login_dialog` → "Agora não" → Home |
+| 5.6 | 57 | Coming back to the home screen reads the word of the day once | — | QA → Settings → back → `files/forca.log` has exactly 1 `rpc daily_status` after the last `event screen Home` (`T-010`) |
+| 5.7 | 66 | An account with a 2-day streak sees it and the next bonus on the word of the day card | — | reset 0 pts + nickname + `qa_seed_streak(2)` → card "Sequência de 2 dias", "Acerte hoje e ganhe +B no 3º dia." (B from `daily_status`), "Jogar agora" (`T-013`) |
+| 5.8 | 72 | Winning the word of the day on the third day adds the streak bonus to the total | — | same setup → win PORTA-RETRATO → daily Result "Acertou!", "×2", "Sequência de 3 dias" · "+10", total = `daily_status.points` = (base + bonus) × 2 + 10, "Próximo bônus aos 7 dias: +B…" → Home: done card "PORTA-RETRATO · +N pts…", streak 3, no next line, "Nº" (`T-013`) |
 
 ### 6.3c `6.ranking.feature` — Ranking
 | # | L: | Scenario | Tags | What it validates |
@@ -150,6 +157,7 @@ appium-jogo-forca/
 | 6.1 | 5 | A signed-in account sees the daily and the overall ranking with its own row | — | QA 99 pts + `qa_teste_<6>` → Ranking: title, daily tab selected, caption, rows XOR empty text (server `get_ranking`), own row "Você ainda não pontuou hoje"; overall: own position, "<name> (você)", "99 pts" (`T-007`) |
 | 6.2 | 14 | Switching the ranking tabs quickly ends on the last tab tapped with its content | — | quick daily/overall taps ending on overall → overall own row loaded, no endless loading (`T-007`) |
 | 6.3 | 22 | A guest opening the ranking gets the login dialog and can dismiss it | — | guest → "Ver ranking" → `login_dialog`; cancel → closed, no Ranking, guest footer (scrolled into view, `T-009` Home scrolls) (`T-007`) |
+| 6.4 | 29 | The weekly ranking sits between the daily and the overall tabs and survives a rotation | — | QA reset → Ranking: Diário < Semanal < Geral; Semanal: caption, rows XOR "Ninguém pontuou nesta semana ainda." (`get_ranking('weekly')`), own row "Você ainda não pontuou nesta semana."; landscape and back keeps Semanal (`T-013`) |
 
 ## 7. Error categories
 | Category | Meaning | First step |

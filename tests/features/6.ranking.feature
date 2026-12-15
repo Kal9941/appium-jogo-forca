@@ -25,3 +25,14 @@ Feature: Ranking
     Then the login dialog invites the guest to sign in for the word of the day
     When the guest dismisses the login dialog
     Then the login dialog is closed and the guest stays on the home screen
+
+  Scenario: 6.4 The weekly ranking sits between the daily and the overall tabs and survives a rotation
+    Given the QA account has 99 points and a nickname
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    When the player opens the ranking
+    Then the ranking tabs are daily, weekly and overall in this order
+    When the player switches to the weekly ranking
+    Then the weekly ranking shows its caption, its list or empty text and the own row without points this week
+    When the device is rotated to landscape and back
+    Then the weekly ranking is still the selected tab

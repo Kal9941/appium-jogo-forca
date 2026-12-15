@@ -7,6 +7,7 @@ export const GAME = {
   back: 'game_button_back',
   title: 'game_text_title',
   level: 'game_text_level',
+  practiceBadge: 'game_text_practice_badge', // R3-01, `T-011`
   loading: 'game_loading',
   category: 'game_text_category',
   hangman: 'game_image_hangman',

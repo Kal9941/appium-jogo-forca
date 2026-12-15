@@ -9,6 +9,7 @@ const ranking = () => new RankingPage(driver)
 const home = () => new HomePage(driver)
 
 const DAILY_CAPTION = 'Palavra de hoje: quem acertou, depois menos erros, menos dicas e quem terminou antes. Zera à meia-noite.'
+const WEEKLY_CAPTION = 'Pontos ganhos nesta semana, palavra do dia e bônus de sequência incluídos. Termina domingo às 23:59 e zera na segunda.'
 const OVERALL_CAPTION = 'Pontos acumulados de todas as partidas, palavra do dia incluída.'
 
 // Waits until `tab` is the selected one and its first load is over.
@@ -117,4 +118,57 @@ Then('the login dialog is closed and the guest stays on the home screen', async 
   // Home scrolls since `T-009` (word-of-the-day card): the guest footer can sit below the fold.
   await home().scrollUntilVisible(HOME.guest)
   expect(await home().textOf(HOME.guest)).toBe('Jogando como convidado')
+})
+
+// ---- 6.4 The weekly ranking sits between the daily and the overall tabs and survives a rotation (`T-013`)
+
+Then('the ranking tabs are daily, weekly and overall in this order', async () => {
+  const left = async (tab) => RankingPage.bounds(await ranking().attribute(tab, 'bounds')).l
+  const [daily, weekly, overall] = [await left(RANKING.tabDaily), await left(RANKING.tabWeekly), await left(RANKING.tabOverall)]
+  expect(daily).toBeLessThan(weekly)
+  expect(weekly).toBeLessThan(overall)
+  expect(await ranking().labelOf(RANKING.tabWeekly)).toBe('Semanal')
+})
+
+When('the player switches to the weekly ranking', async () => {
+  await ranking().tap(RANKING.tabWeekly)
+  await waitForTab(RANKING.tabWeekly)
+})
+
+Then('the weekly ranking shows its caption, its list or empty text and the own row without points this week', async () => {
+  expect(await ranking().selected(RANKING.tabDaily)).toBe(false)
+  expect(await ranking().selected(RANKING.tabOverall)).toBe(false)
+  expect(await ranking().labelOf(RANKING.caption)).toBe(WEEKLY_CAPTION)
+  const server = await QaAccountService.ranking('weekly')
+  if (server.rows.length === 0) {
+    expect(await ranking().labelOf(RANKING.empty)).toBe('Ninguém pontuou nesta semana ainda.')
+    expect(await ranking().count(RANKING.row(1))).toBe(0)
+  } else {
+    expect(await ranking().count(RANKING.row(1))).toBe(1)
+    expect(await ranking().count(RANKING.empty)).toBe(0)
+  }
+  // `qa_reset_player` deleted the QA games: no points this week, so no position.
+  expect(server.me.position ?? null).toBe(null)
+  expect(await ranking().count(RANKING.me)).toBe(1)
+  expect(await ranking().labelOf(RANKING.meDetail)).toBe('Você ainda não pontuou nesta semana.')
+  expect(await ranking().count(RANKING.mePosition)).toBe(0)
+})
+
+When('the device is rotated to landscape and back', async () => {
+  try {
+    await driver.setOrientation('LANDSCAPE')
+    await driver.waitUntil(async () => (await driver.getOrientation()) === 'LANDSCAPE', { timeout: 10000, interval: 300 })
+    await ranking().waitForVisible(RANKING.title)
+    expect(await ranking().selected(RANKING.tabWeekly)).toBe(true)
+  } finally {
+    await driver.setOrientation('PORTRAIT')
+  }
+  await driver.waitUntil(async () => (await driver.getOrientation()) === 'PORTRAIT', { timeout: 10000, interval: 300 })
+})
+
+Then('the weekly ranking is still the selected tab', async () => {
+  await ranking().waitForVisible(RANKING.title)
+  await ranking().waitForGone(RANKING.loading, 20000)
+  expect(await ranking().selected(RANKING.tabWeekly)).toBe(true)
+  expect(await ranking().labelOf(RANKING.caption)).toBe(WEEKLY_CAPTION)
 })

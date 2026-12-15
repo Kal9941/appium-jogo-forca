@@ -9,6 +9,8 @@ export const DAILY = {
   position: 'home_text_daily_position',
   button: 'home_button_daily',
   retry: 'home_button_daily_retry',
+  streak: 'home_text_daily_streak', // R4-01, `T-013`
+  streakNext: 'home_text_daily_streak_next',
   gameBadge: 'game_text_daily_badge',
 }
 

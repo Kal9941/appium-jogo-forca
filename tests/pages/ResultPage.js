@@ -23,6 +23,19 @@ export const RESULT = {
   dailyPosition: 'result_text_daily_position',
   dailyRank: 'result_text_daily_rank',
   ranking: 'result_button_ranking',
+  streak: 'result_text_streak', // R4-01, `T-013`
+  streakNext: 'result_text_streak_next',
+  // Practice Result (R3-01, `T-011`, app §10.6).
+  practiceBadge: 'result_text_practice_badge',
+  practiceCard: 'result_card_practice',
+  practiceErrors: 'result_text_practice_errors',
+  practiceHints: 'result_text_practice_hints',
+  practiceNote: 'result_text_practice_note',
+  onlineCard: 'result_card_online',
+  onlineTitle: 'result_text_online_title',
+  practiceNext: 'result_button_practice_next',
+  practiceExit: 'result_button_practice_exit',
+  playOnline: 'result_button_play_online',
 }
 
 export class ResultPage extends BasePage {

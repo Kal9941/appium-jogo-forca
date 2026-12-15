@@ -1,13 +1,13 @@
 # ROADMAP.md — Status, Backlog, Findings and the T Queue · appium-jogo-forca
 
-> **Updated:** 2026-12-14 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §2 backlog table, §3 operator decisions, §4 open findings. Cold: §6 `T-NNN` queue (from the app), §8 item bodies. History: `LOGS.md`.
+> **Updated:** 2026-12-15 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §2 backlog table, §3 operator decisions, §4 open findings. Cold: §6 `T-NNN` queue (from the app), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
 - **Phase:** running — framework built (`P0-01`, 2026-12-12); scenarios run on the operator's phone over USB with the immutable `T-NNN` APKs in `docs/apk/` since `T-001` (2026-12-13). The dedicated AVD (`P0-02`) is still pending, so `P0-01` stays open by its own criterion (§8).
-- **34 scenarios** (1.1 · 2.1–2.7 · 3.1 · 4.1–4.11 · 5.1–5.5 · 6.1–6.3 · 7.1–7.2 · 8.1–8.4) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`/`@skip`: none (all 34 signed off; 4.10, 4.11, 5.1–5.5, 6.1–6.3, 8.4 on 2026-12-14).
+- **42 scenarios** (1.1 · 2.1–2.7 · 3.1 · 4.1–4.11 · 5.1–5.8 · 6.1–6.4 · 7.1–7.6 · 8.1–8.4) — same source as `PROJECT_CONTEXT.md` §1. Active `@wip`/`@skip`: none (all 42 signed off; 5.1, 5.3–5.8, 6.4, 7.3–7.6 on 2026-12-15).
 - **Device for now (operator, 2026-12-12):** the operator's phone over **USB** (`DEVICE_UDID=<usb-serial>`), installing the `T-NNN` APK from `docs/apk/` (`[R-APK]`), until the AVD (`P0-02`) exists.
-- **Queues** (open or unacknowledged only; closed requests in `LOGS.md` §1): `T-NNN` received (§6): `T-007`, `T-008`, `T-009` passed 2026-12-14 (scenarios signed off) · `T-004` blocked (items 3–4; 1, 2, 5 passed) · `Q-NNN` sent (app §7): none open · `S-NNN` sent (db §6): none open.
-- **Last commit:** 2026-12-14, `T-007`..`T-009` (4.10, 4.11, 5.1–5.5, 6.1–6.3, 8.4 signed off; scroll helpers for the scrolling Home).
+- **Queues** (open or unacknowledged only; closed requests in `LOGS.md` §1): `T-NNN` received (§6): `T-007`, `T-008`, `T-009` passed 2026-12-14 (scenarios signed off) · `T-010`..`T-013` passed 2026-12-15 (scenarios signed off) · `T-004` blocked (items 3–4; 1, 2, 5 passed) · `Q-NNN` sent (app §7): none open · `S-NNN` sent (db §6): `S-003` done 2026-12-15, acknowledged.
+- **Last commit:** 2026-12-15, `T-010`..`T-013` (5.6–5.8, 6.4, 7.3–7.6 new; 5.1, 5.3–5.5, 7.1 changed; offline practice and streak).
 - **Uncommitted docs (ACF 2.2.0 mirror, 2026-12-14):** `.agents/AGENTS.md` (§0.2 QA block, `[R-QUEUE]`, §6.2/§6.3 cold), `ROADMAP.md`/`LOGS.md` (closed T-001..T-003, T-005, T-006 and A-001/A-002 archived). State: ready to commit with the session's work above; suggested commit: `docs(agents): adopt ACF 2.2.0 (QA profile, request queue archive)`.
 - **Repository:** branch `master`, first commit 2026-12-12 (framework + 9 scenarios + README); remote `origin` = github.com/Kal9941/appium-jogo-forca (public).
 
@@ -110,6 +110,75 @@
   - The daily is finished by **losing** (random word, db D-20): lost Result badge, "0", "Você não pontuou hoje…", "Ver ranking" → Diário → back → card "Palavra do dia feita"; server state checked with `daily_status`.
   - Regression (operator: only the impacted ones, not all 29): 1.1, 4.3, 4.4, 4.7, 4.9, 6.3 failed on `home_text_guest` below the fold → `HomePage.guestText()` scrolls to it; 4.5's "no guest footer" now scrolls to the end first (was vacuous); all 7 (+4.11) green 1x.
 - **Ack:** 2026-12-14 (app)
+
+- **ID:** `T-010`
+- **Date / origin:** 2026-12-14 · app `R2-05` word-of-the-day polish (operator), version **0.3.1.1** (versionCode 4), uncommitted app tree (APK marked `+dirty`, same content as the coming commit); APK in `docs/apk/MANIFEST.md`
+- **What changed:**
+  - (a) Tapping the done card: the Game screen shows only its loading (`game_loading`) until the Result, never the finished board. (b) One `daily_status` per Home return (was two). (c) The card is read alongside the profile (Home loads faster).
+  - (d) Failed card: "Tentar de novo" (`home_button_daily_retry`) is disabled with a spinner `home_button_daily_retry_loading` while it reads. (e) Locked card (guest): the dashed border now shows whole (was ~half a stroke).
+  - (f) Done card, **won without a nickname**: new `home_button_daily_nickname` "Escolher apelido" → `nickname_dialog`; saved → the card shows "Nº". (g) Double tap "Jogar" then the card no longer opens the wrong game. (h) Daily Result opened after 00:00 for a lost game still shows "Você não pontuou hoje". (i) Settings "versão 0.3.1.1".
+  - No tag removed or renamed. App inventory `PROJECT_CONTEXT.md` §10.1.
+- **Impact on existing scenarios (app-side analysis, grep of `tests/features` + `tests/steps`):** **none expected to break.** 5.4 asserts no key on the Result — now the Game screen never draws keys either (still green). 5.1–5.3 assert `home_button_daily_retry` count 0 on a loaded card — unchanged. 8.4 reads the installed versionName. 1.x/4.x/6.3 guest Home: same layout height as `T-009`. Please re-run 5.1–5.5 and 8.4 once.
+- **Validate (new):** (1) Guest (`qa_guest=true`): screenshot of `home_card_daily` (locked) attached to the result — the dashed border must be visible all around. (2) 5.4 variant: after tapping the done card, no `game_slot_*`/key appears at any poll before `result_text_daily_badge`.
+  - (3) QA account, after a Settings → back round trip: `files/forca.log` (`adb shell run-as com.kal9941.forca.dev cat files/forca.log`) shows **one** `rpc daily_status` after the `event screen Home` line. (4) `home_button_daily_nickname` only if the suite can win the daily without a nickname (random word, D-20): otherwise not automatable, say so.
+- **Status:** passed on 2026-12-14 (APK `T-013_20261214-2309.apk`, 0.5.0.1, cumulative): 5.1–5.5 and 8.4 re-run green on it; new checks `@wip`, green 2x isolated.
+- **Ack:** 2026-12-14 (app)
+  - (1) 5.5 attaches `home_card_daily` (locked) to the report (`tests/reports/t010/daily-card-locked.png`): dashed border whole on all four sides (checked by eye).
+  - (2) 5.4 polls every 50 ms after tapping the done card: no `game_text_word`/`game_key_*` before `result_text_daily_badge`. (3) new 5.6: exactly 1 `rpc daily_status` after the last `event screen Home` (Settings → back).
+  - (4) not automatable: the daily word is random (D-20), the suite cannot win it on purpose. (c), (d), (g), (h) not covered (timing/failure/00:00 conditions).
+- **ID:** `T-011`
+- **Date / origin:** 2026-12-14 · app `R3-01` offline practice (operator), version **0.4.0.1** (versionCode 5), uncommitted app tree (APK marked `+dirty`, same content as the coming commit); APK `docs/apk/T-011_20261214-2030.apk`.
+- **What changed:**
+  - "Sem conexão" gains `offline_button_practice` ("Treinar sem internet") → a practice word played on the device: no server call, no points, no ranking. `offline_text_footer` now reads "No treino as palavras não valem pontos nem entram no ranking."
+  - Practice Game (same screen and tags): title "Treino", pill `game_text_practice_badge` "Treino · sem pontos", no `game_text_level`; `game_button_hint` reads "Dica grátis" and opens **no** `hint_dialog` (up to 3). Back (arrow or system) → Offline.
+  - Practice Result: `result_text_practice_badge`, `result_card_practice` with `result_text_practice_errors` "N de 5" and `result_text_practice_hints`, `result_text_practice_note`; no `result_card_points`, no level, never Level up.
+  - Practice Result buttons — offline at arrival: `result_button_practice_next` "Próxima palavra" + `result_button_practice_exit` "Sair do treino" (→ Offline). Validated internet at arrival (read once): `result_card_online` / `result_text_online_title` "A internet voltou" + `result_button_play_online` "Jogar valendo pontos" (→ normal Game; back → Home) + `result_button_practice_next` "Continuar treinando".
+  - Words: temporary bundled pack of 9 (no online word, D-24), mixed difficulties, no repeat until all were played; the db's `F-008` brings 150 later. Letters no pack word contains: K, W, Y, X, N (a sure loss).
+  - Online game: the paid hint still asks (`hint_dialog`); internal change in how a hint tap is handled.
+- **Impact on existing scenarios (grep of features/steps):**
+  - **7.1 will fail:** `7.offline.steps.js:25` expects the old footer "Treino sem internet chega numa próxima versão." → update to "No treino as palavras não valem pontos nem entram no ranking."
+  - 7.2, 2.x hint dialog (`2.game.steps.js:156` "Usar dica"): unchanged expected; re-run them.
+- **Validate:**
+  - (1) No network (`svc wifi disable` + `svc data disable`), app opened → Offline → `offline_button_practice` → practice Game with the badge, title "Treino", no `game_text_level`.
+  - (2) `game_button_hint` → `game_text_hint_0` shows at once, no `hint_dialog`; after 3, `game_text_hint_none`.
+  - (3) Win and loss reach the practice Result with "N de 5" and hints used; no `result_card_points`. `result_button_practice_exit` and system back → Offline (a double tap on exit still leaves Offline).
+  - (4) Network restored mid-word: the Game does not change; the Result shows `result_card_online`; `result_button_play_online` → normal Game ("Partida", level shown); back → Home.
+  - (5) Regression: online hint still opens `hint_dialog`; 7.1 (after the footer update), 7.2.
+  - Known limits (not bugs): "A internet voltou" also appears when only Supabase was down while the device had internet; process death on the practice Result reopens Home (then Offline again). Checked on the operator's phone 2026-12-14: (1)–(4) passed.
+- **Status:** passed on 2026-12-15 (APK `T-013_20261214-2309.apk`, 0.5.0.1, cumulative: 150-word pack; the 9-word build `T-011` was not run on its own): new 7.3–7.6, `@wip`, green 2x isolated.
+- **Ack:** 2026-12-15 (app)
+  - (1)+(2) 7.3; (3) win 7.4 (double tap "Sair do treino" → Offline) and loss 7.5 (system back → Offline); (4) 7.6 (radios back mid-word → game unchanged → `result_card_online` → "Jogar valendo pontos" → "Partida" → back → Home).
+  - (5) 7.1 (footer updated, also asserts `offline_button_practice`) green 2x; 7.2, 2.4, 2.5 green 1x. Practice result reads the system VALIDATED flag: these scenarios turn the phone's wifi and data off over USB (`disableNetwork({ radios: true })`), not the per-package firewall.
+  - The word is found from the pack inside the APK under test (category + length + free hints; first hints repeat inside a category). "Próxima palavra"/"Continuar treinando" only asserted, not tapped.
+- **ID:** `T-012`
+- **Date / origin:** 2026-12-14 · app `B-007` (db `F-008`): offline practice pack of 150 words, version **0.4.0.2** (versionCode 6), uncommitted app tree (APK `+dirty`, same content as the coming commit); APK `docs/apk/T-012_20261214-2133.apk`.
+- **What changed:** only the bundled practice pack: 150 words (50 easy · 50 medium · 50 hard, the 10 online categories, none of the online or QA words) replace the temporary 9. No screen, tag or flow change.
+- **Impact on existing scenarios:** none (no selector or text change). The `T-011` tip "letters no pack word contains: K, W, Y, X, N" **no longer holds**: lose with a word read from the screen instead, or with 5 keys checked against `game_text_word` as you go.
+- **Validate:** run `T-011` (1)–(5) on this APK; categories now span all 10 (Animais, …).
+- **Status:** passed on 2026-12-15 (APK `T-013_20261214-2309.apk`, 0.5.0.1): `T-011` (1)–(5) above ran on the 150-word pack; the pack read from that APK has 150 words in 10 categories; losses use letters absent from the identified word.
+- **Ack:** 2026-12-15 (app)
+- **ID:** `T-013`
+- **Date / origin:** 2026-12-14 · app `R4-01` engagement (operator), version **0.5.0.1** (versionCode 7), commit `5c27609`; db `F-009` on `dev`; APK `docs/apk/T-013_20261214-2309.apk`.
+- **What changed:**
+  - Home word-of-the-day card: `home_text_daily_streak` "Sequência de N dias" (available, in progress, won-done; only when the streak > 0) and, on the available card, `home_text_daily_streak_next` "Acerte hoje e ganhe +B no Mº dia.".
+  - Daily Result (win): at a milestone (3, 7, 15, 30, then every 30) the row `result_text_streak` (+ `_label`) "Sequência de N dias" · "+B", outside the ×2 and **inside** `result_text_total`; `result_text_streak_next` "Próximo bônus aos M dias: +B. Errar ou pular um dia zera a sequência.".
+  - Ranking: tab `ranking_tab_weekly` "Semanal" between Diário and Geral (points since Monday 00:00 BRT); own row without a game this week: "Você ainda não pontuou nesta semana.".
+- **Impact on existing scenarios (grep of features/steps):**
+  - 6.x tabs (`6.ranking.steps.js:42–89`) and 5.x (`5.daily.steps.js:119–120`) select tabs by tag: unchanged expected; the tab row now has 3 tabs.
+  - Daily win totals: a QA account whose won-daily streak reaches 3 gets +10 in `result_text_total`; any step asserting an exact daily win total must account for `result_text_streak`.
+- **Validate:**
+  - (1) Logged-in QA account with a won daily yesterday: card shows `home_text_daily_streak` with the count and `home_text_daily_streak_next`. Guest: neither.
+  - (2) Win today's daily: Result shows `result_text_streak_next`; `result_text_streak` only at a milestone (if not reachable in the suite, say so).
+  - (3) Lose a daily: no streak row, no next line; next day the card has no streak.
+  - (4) Ranking → Semanal: caption, rows with points, own row; an account with no game this week sees "Você ainda não pontuou nesta semana.". Rotation keeps the tab.
+  - (5) Regression: 5.x, 6.x.
+  - Not checked on the operator's phone (device disconnected); unit tests 252 green.
+- **Status:** passed on 2026-12-15 (APK `T-013_20261214-2309.apk`, 0.5.0.1): new 5.7, 5.8, 6.4 and streak checks in 5.1/5.3/5.5, `@wip`, green 2x isolated; regression 6.1–6.3, 5.2 green 1x (5.4, 5.6 green 2x for `T-010` on this APK).
+  - (4) 6.4: tabs Diário < Semanal < Geral by position, weekly caption, rows XOR "Ninguém pontuou nesta semana ainda." from `get_ranking('weekly')`, own row "Você ainda não pontuou nesta semana." (QA games reset); landscape and back keeps Semanal.
+  - (3) partly: lost daily → no `result_text_streak`/`_next` (5.3), done card without streak (5.3), `daily_status.streak` 0; "next day no streak" needs the day turn (not automatable). Guest card: neither line (5.5); QA with streak 0: neither line (5.1).
+  - (1) and (2) after db `S-003` (`qa_seed_streak`, QA daily word PORTA-RETRATO): 5.7 streak 2 → card "Sequência de 2 dias" + "Acerte hoje e ganhe +10 no 3º dia."; 5.8 win → ×2, "Sequência de 3 dias" · "+10" inside the total (= `daily_status.points` = (base + bonus) × 2 + 10), next line "aos 7 dias", done card streak 3 without the next line, position "Nº".
+  - Milestones 7/15/30/60 checked by the db's pgTAP only.
+- **Ack:** 2026-12-15 (app: partial accepted; (1)–(2) wait for `S-003`; the operator's phone showed "Sequência de 1 dia" on the done card and the Semanal tab, 2026-12-14)
 
 ## 8. Backlog item details
 

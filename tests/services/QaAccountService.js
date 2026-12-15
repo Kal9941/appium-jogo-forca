@@ -48,6 +48,15 @@ export const QaAccountService = {
     return result.body
   },
 
+  // Seeds N won daily games ending yesterday (db `qa_seed_streak`, S-003) → `{ streak, nextMilestone, nextBonus }`.
+  // The QA account's daily word is always PORTA-RETRATO; `qa_reset_player` clears the seeded games.
+  async seedStreak(days) {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/qa_seed_streak', { body: { p_days: days }, token })
+    if (result.status !== 200) throw new Error(`rpc_error: qa_seed_streak answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
   // Sets the QA account's public nickname (db `set_nickname`, F-005) → `{ ..., nickname }`.
   async setNickname(nickname) {
     const token = await this.signIn()
@@ -64,7 +73,7 @@ export const QaAccountService = {
     return result.body
   },
 
-  // Ranking as the QA account sees it (db `get_ranking`): `{ rows, me }`, `kind` = daily | overall.
+  // Ranking as the QA account sees it (db `get_ranking`): `{ rows, me }`, `kind` = daily | weekly | overall.
   async ranking(kind) {
     const token = await this.signIn()
     const result = await call('/rest/v1/rpc/get_ranking', { body: { p_kind: kind, p_limit: 50 }, token })
