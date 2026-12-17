@@ -5,6 +5,10 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-17 (Testes) · 4.12 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-17 (Testes) · `T-015` · db `F-010` nickname filter · passed: 4.12 new green 2x on `T-014_20261215-0130.apk` (pinned, `APK=<file name>`) and 2x on `T-016`; 4.10 green 1x.
+- 2026-12-17 (Testes) · regression 43 scenarios · operator approved (report publication) · 36 passed, 7 failed on the new Samsung A25 (`T-014`): 7.4, 7.6, 8.1 started offline after a radios scenario (fix: `restoreNetwork` waits for a validated network; green), 4.10 and 7.1 phone network timeouts (4.10 green on re-run), 4.11 Google first-time consent screen (device setup, operator), 7.3 hint card cut above the keyboard (`A-003` → `Q-003`).
+- 2026-12-17 (Testes) · `P2-02` item 4 · operator · failure video + `logcat -s Forca` attached to Allure (`tests/support/evidence.js`); validated on the Samsung A25.
 - 2026-12-15 (Testes) · `T-007`–`T-012`, `T-014` · — · archived from `ROADMAP.md` §6 (`[R-QUEUE]`): all passed and acknowledged by the app; results in the `T-NNN` entries of this section.
 - 2026-12-15 (Testes) · 7.7 · operator "aprovado" · signed off; `@wip` removed.
 - 2026-12-15 (Testes) · `T-014` · app review minors 0.5.1.1 · passed: 7.7 new (free hint double-tap guard) green 2x; 7.6 "Conexão disponível" and network proven by `dumpsys connectivity` (wifi did not rejoin, LTE drops ICMP), 7.3–7.6 green 2x, 7.1/7.2, 5.x, 6.x green 1x.

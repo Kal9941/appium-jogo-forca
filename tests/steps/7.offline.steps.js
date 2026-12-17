@@ -5,7 +5,7 @@ import { HomePage, HOME } from '../pages/HomePage.js'
 import { GamePage, GAME, HINT_DIALOG } from '../pages/GamePage.js'
 import { ResultPage, RESULT } from '../pages/ResultPage.js'
 import { practiceCandidates } from '../support/practicePack.js'
-import { disableNetwork, restoreNetwork, shell } from '../support/device.js'
+import { disableNetwork, restoreNetwork, hasValidatedNetwork } from '../support/device.js'
 import { launchApp } from '../support/appLifecycle.js'
 import { loadEnv } from '../support/loadEnv.js'
 
@@ -114,9 +114,18 @@ async function takeFreeHint(world) {
 When('the player uses every free hint', async function () {
   this.wordLength = GamePage.hiddenCount(await game().wordDescription())
   this.hintTexts = []
-  while ((await game().count(GAME.hintNone)) === 0) {
+  // Stop on the label "Dica N de N", always on screen. "Sem mais dicas" sits below the hint card and, on a
+  // short screen (Samsung A25, regression 2026-12-17), is outside the tree until scrolled: never the gate.
+  const hintLabel = async () => /Dica (\d+) de (\d+)/.exec(await game().textOf(GAME.hintLabel).catch(() => '')) ?? null
+  for (;;) {
+    const label = await hintLabel()
+    if (label && label[1] === label[2]) break
     if (this.hintTexts.length >= 3) throw new Error('a 4th free hint was offered (the practice allows up to 3)')
     this.hintTexts.push(await takeFreeHint(this))
+    // The label settles on the hint just taken before it is read as the stop condition (`R-WAIT`).
+    await driver.waitUntil(async () => Number((await hintLabel())?.[1]) === this.hintTexts.length, {
+      timeout: 5000, interval: 250, timeoutMsg: `hint label did not reach "Dica ${this.hintTexts.length} de …"`,
+    })
   }
 })
 
@@ -125,6 +134,7 @@ Then('the free hints showed the pack word\'s hints in order and none is left', a
   const words = practiceCandidates(category, this.wordLength, this.hintTexts)
   expect(words.length).toBeGreaterThan(0) // the hints shown are a pack word's hints, in order
   expect(this.hintTexts.length).toBe(words[0].hints.length)
+  await game().scrollGameContentUntilVisible(GAME.hintNone)
   expect(await game().textOf(GAME.hintNone)).toBe('Sem mais dicas')
   expect(await game().count(HINT_DIALOG.dialog)).toBe(0)
   expect(await game().textOf(GAME.errorsLeft)).toBe('5 erros restantes') // a free hint costs no error
@@ -217,17 +227,10 @@ When('the player misses one letter of the practice word', async function () {
   this.practiceErrors = 1
 })
 
-// The device's own network back, proven the way the app reads it (`ConnectivityWatcher`): a non-IMS network
-// with `IS_VALIDATED` in `dumpsys connectivity` (`R-WAIT`). Not a ping: a carrier may drop ICMP (2026-12-15,
-// phone on LTE after wifi failed to rejoin).
-const validatedNetwork = async () => String(await shell(driver, 'dumpsys', ['connectivity']).catch(() => ''))
-  .split(/\r?\n/).some((l) => /NetworkAgentInfo\{/.test(l) && /IS_VALIDATED/.test(l) && !/extra: ims/.test(l))
-
+// restoreNetwork waits for a validated network (device.js, the way the app reads it); asserted here too.
 When('the device gets its network back', async () => {
   await restoreNetwork(driver)
-  await driver.waitUntil(validatedNetwork, {
-    timeout: 90000, interval: 2000, timeoutMsg: 'no validated network 90000ms after the radios came back',
-  })
+  expect(await hasValidatedNetwork(driver)).toBe(true)
 })
 
 Then('the practice game is unchanged', async () => {

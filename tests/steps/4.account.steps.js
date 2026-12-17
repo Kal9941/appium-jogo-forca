@@ -321,10 +321,14 @@ Then('the settings screen shows the new nickname', async function () {
   const settings = new SettingsPage(driver)
   await settings.waitForGone(NICKNAME.field)
   expect(await settings.count(NICKNAME.field)).toBe(0)
-  await driver.waitUntil(async () => (await settings.labelOf(SETTINGS_NICKNAME.text).catch(() => '')) === this.nickname, {
-    timeout: 10000, interval: 500,
-  }).catch(() => {})
-  expect(await settings.labelOf(SETTINGS_NICKNAME.text)).toBe(this.nickname)
+  // The row recomposes after the save (stale element on a direct read, regression 2026-12-17): poll the
+  // label and assert the last value read, never a second read (`R-WAIT`, §3.5).
+  let shown = ''
+  await driver.waitUntil(async () => {
+    shown = await settings.labelOf(SETTINGS_NICKNAME.text).catch(() => shown)
+    return shown === this.nickname
+  }, { timeout: 10000, interval: 500 }).catch(() => {})
+  expect(shown).toBe(this.nickname)
 })
 
 Then('the home screen says the player plays with the new nickname', async function () {
@@ -366,4 +370,20 @@ Then('the home screen has no Google button', async () => {
   expect(await home().count(HOME.pointsButton)).toBe(1) // sentinel: the lower part of Home is in the tree
   expect(await home().count(HOME_GOOGLE)).toBe(0)
   expect(await home().count(HOME.guest)).toBe(0)
+})
+
+// ---- 4.12 The nickname filter refuses disguised blocked words and accepts an ordinary name with dots (T-015)
+
+// db `F-010` (behind `set_nickname`, error JF014): same dialog error as any blocked word.
+Then('the nickname dialog shows the not allowed nickname error', async () => {
+  await expectNicknameError('Esse apelido não é permitido. Escolha outro.')
+})
+
+// False-hit guard (T-015 item 2): ordinary words joined by dots must save. Still an obvious test name
+// (operator decision, T-008 item 3) and unique per run; at most 16 chars. A refusal here is a filter false
+// hit: the failure message carries the name for the finding (`[R-FINDING]`), never a retry.
+When('the player submits a free ordinary nickname with dots', async function () {
+  this.nickname = `qa.ana.paula.${Date.now().toString(36).slice(-3)}`
+  await dialog().submit(this.nickname)
+  console.log(`4.12 ordinary nickname submitted: ${this.nickname}`)
 })

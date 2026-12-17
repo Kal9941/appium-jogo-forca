@@ -6,8 +6,11 @@
 ![Cucumber](https://img.shields.io/badge/Cucumber-BDD-23D96C?style=for-the-badge&logo=cucumber&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Backend-real%20Supabase%20dev-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-blueviolet?style=for-the-badge)](#-ai-agent-governance-agents)
+[![Allure Report](https://img.shields.io/badge/Allure-live%20report-FF7F00?style=for-the-badge&logo=qameta&logoColor=white)](https://kal9941.github.io/appium-jogo-forca/)
 
-> **43 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
+> **44 tests** · Android (UiAutomator2) · *Salve o Boneco*, a Kotlin + Jetpack Compose hangman game, driven end to end against its real Supabase `dev` database with no mocks — every expected text is computed from the live config tables at run time.
+>
+> 📊 **[Live Allure report](https://kal9941.github.io/appium-jogo-forca/)** — the last published full run, published as-is (failures included), text only: screenshots and videos stay local because they can show the device's accounts.
 
 ---
 
@@ -15,26 +18,26 @@
 
 | Capability | Implementation | Result |
 | :--- | :--- | :--- |
-| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 43 scenarios locate by id only — no XPath, no text lookups |
+| **Stable Compose selectors** | `Modifier.testTag` exposed as `resource-id` (`testTagsAsResourceId`), read through `UiSelector().resourceId` | All 44 scenarios locate by id only — no XPath, no text lookups |
 | **Real backend, no mocks** | `SupabaseService` checks the `dev` database (and anonymous sign-ins) before the run and reads `level_config`, `game_rules`, `difficulty_points`, `categories` | Level thresholds, hint cost, error count and the "how to earn points" text are asserted from live data, never from literals |
 | **Oracle for a random word** | The server draws the word, so the game scenarios assert rules that hold for any word | 2.2: every guess is a hit XOR a miss; 2.3: misses = `max_errors` (5) and the revealed word contains every hit and none of the misses |
 | **Hermetic state** | `mobile: clearApp` + relaunch before every scenario → a brand-new anonymous guest | Every scenario starts at level 1 with 0 points (asserted in 1.1, 2.1 and 3.1) |
 | **Repeatability gate** | A new scenario runs 2× isolated before it counts | every scenario green twice on a real Android 16 device, each on the request's published APK (`T-001`…`T-006`, 2026-12-13/14) |
 | **Traceable builds** | Only immutable `T-NNN_YYYYMMDD-HHmm.apk` builds, SHA-256 checked against `docs/apk/MANIFEST.md`, installed once per run | A build without a manifest line or with a different hash stops the run as `apk_missing` |
-| **Failure triage** | 8-category classifier + auto-discovered categories, screenshot and UI dump per failure | A timeout whose 48 KB dump held only system UI pointed to a locked screen, not to the app |
+| **Failure triage** | 8-category classifier + auto-discovered categories; screenshot, UI dump, screen recording and the app's log per failure, attached to Allure | A timeout whose 48 KB dump held only system UI pointed to a locked screen, not to the app |
 | **AI agent governance** | [Agents Context Framework](https://github.com/Kal9941/agents-context-framework) hot/cold memory in `.agents/` | Request queues with the app (`T`/`Q`) and the database (`S`) repositories, rules with stable anchors |
 
 ---
 
 ## 🔍 Code Tour
 
-* **[wdio.shared.conf.js](wdio.shared.conf.js):** lifecycle — `onPrepare` (database check → APK select, hash check, install, data wipe verified), `beforeScenario` (clear app → launch → wait for Home or Offline), `afterScenario` (failure artifacts, network and clock always restored).
+* **[wdio.shared.conf.js](wdio.shared.conf.js):** lifecycle — `onPrepare` (database check → APK select, hash check, install, data wipe verified), `beforeScenario` (clear app → launch → wait for Home or Offline), `afterScenario` (failure artifacts, network and clock always restored); every scenario is screen-recorded (`startRecordingScreen`), kept only on failure.
 * **[tests/pages/GamePage.js](tests/pages/GamePage.js):** `guess(letter)` taps a key and waits for the server's answer — key disabled plus one error spent or letters revealed, or the end screen — and returns what changed; the steps decide the assertion.
 * **[tests/steps/2.game.steps.js](tests/steps/2.game.steps.js):** the random-word oracle (hit XOR miss, loss check against the revealed word, accents normalized as the keyboard matches them).
 * **[tests/pages/BasePage.js](tests/pages/BasePage.js):** `byTag`, `waitForVisible` (tolerant to duplicate ids during screen transitions), `labelOf` (Compose button text lives in an id-less child), `scrollUntilVisible` for `LazyColumn` rows.
 * **[tests/services/SupabaseService.js](tests/services/SupabaseService.js):** read-only REST checks with the anon key — only what row-level security grants to `anon`.
 * **[tests/support/apk.js](tests/support/apk.js):** APK naming contract with the app's repository, cumulative request ranges (`T-001..T-005+T-008`), manifest hash, `run-as` check that the app's storage is empty after install.
-* **[tests/support/errorHandler.js](tests/support/errorHandler.js) + [failureArtifacts.js](tests/support/failureArtifacts.js):** classification, per-session `failures.jsonl`, `last-failure.log`, screenshot and `page-source.xml` with a too-small-dump warning.
+* **[tests/support/errorHandler.js](tests/support/errorHandler.js) + [failureArtifacts.js](tests/support/failureArtifacts.js):** classification, per-session `failures.jsonl`, `last-failure.log`, screenshot and `page-source.xml` with a too-small-dump warning. **[evidence.js](tests/support/evidence.js):** screen recording and `logcat -s Forca` from the scenario start, saved and attached to the Allure report on failure.
 * **[tests/support/device.js](tests/support/device.js):** network and clock control that switches technique on a real phone (per-app firewall chain instead of turning Wi-Fi off, `cmd alarm set-time` instead of root `date`).
 
 ---
@@ -79,12 +82,12 @@ The app, the database and this suite live in three repositories that talk throug
 | `tests/features/1.home.feature` | new guest: title, guest label, level / points / points missing from `level_config`, entry buttons | 1 |
 | `tests/features/2.game.feature` | new game (category, errors, hidden word, keyboard), hit XOR miss, loss with the revealed word, hint confirm / cancel, resume after leaving and after an app kill | 7 |
 | `tests/features/3.levels.feature` | every level with threshold, word mix and state; "how to earn points" from the rules; back to Home | 1 |
-| `tests/features/4.account.feature` | dev QA login and QA guest, account and sign-out (stay / sign out / offline), Google sheet cancel log, nickname rules, Google sign-in | 11 |
+| `tests/features/4.account.feature` | dev QA login and QA guest, account and sign-out (stay / sign out / offline), Google sheet cancel log, nickname rules and filter, Google sign-in | 12 |
 | `tests/features/5.daily.feature` | word of the day: card available / in progress / done, daily game badge, lost and won daily result, guest lock, streak and its milestone bonus (seeded through a QA helper), one status read per return to Home (app debug log) | 8 |
 | `tests/features/6.ranking.feature` | daily, weekly and overall ranking with the own row, quick tab switching, rotation, guest login dialog | 4 |
 | `tests/features/7.offline.feature` | no connection → offline screen on launch and on starting a game; connection back + retry; offline practice: free hints and their double-tap guard, win, loss and the connection returning mid word, the word read from the pack inside the APK under test (`@offline`, network always restored) | 7 |
 | `tests/features/8.settings.feature` | dark mode saved across restarts, guest account section, Google sheet cancel, app version | 4 |
-| **Total** | **Home · Game · Points and levels · Account · Word of the day · Ranking · Offline · Settings** | **43** |
+| **Total** | **Home · Game · Points and levels · Account · Word of the day · Ranking · Offline · Settings** | **44** |
 
 Winning, the score breakdown and the level-up screen need a known word: the database already serves fixed words to a QA account (`S-001`), and the app's email test login that reaches it ships with its Google sign-in release (R2-01). The scenario-by-scenario inventory and the coverage matrix live in [`.agents/PROJECT_CONTEXT.md`](.agents/PROJECT_CONTEXT.md).
 
@@ -96,12 +99,13 @@ Every failed scenario writes, under `tests/reports/<SESSION_LABEL>/` (one folder
 
 | Artifact | Content |
 | :--- | :--- |
-| `last-failure.log` / `failures.log` | category, message, screenshot path, page-source path and size (flagged when under 1.5 KB) |
+| `last-failure.log` / `failures.log` | category, message, screenshot, page-source (size flagged when under 1.5 KB), logcat and video paths |
 | `failures.jsonl` | one JSON record per failure of the run |
 | `<scenario>.png` · `<scenario>.page-source.xml` | screenshot and UiAutomator2 tree at the moment of failure |
+| `<scenario>.mp4` · `<scenario>.logcat.txt` | screen recording of the whole scenario and the app's own log (`logcat -s Forca`, one line per Supabase call) since it started; both also attached to the Allure result |
 | `apk-used.json` | the build under test: name, requests covered, SHA-256, `versionName` |
 
-`tests/reports/error-categories.json` keeps auto-discovered categories across runs: the same normalized error shape always gets the same name, and a shape that repeats is promoted to a rule. Diagnosis order: log → category → dump → screenshot.
+`tests/reports/error-categories.json` keeps auto-discovered categories across runs: the same normalized error shape always gets the same name, and a shape that repeats is promoted to a rule. Diagnosis order: log → category → app log → dump → screenshot → video.
 
 ---
 
@@ -130,8 +134,10 @@ Drop the build under test in `docs/apk/` as `T-NNN_YYYYMMDD-HHmm.apk` with its S
 | `npm run test:spec -- tests/features/2.game.feature:20` | one scenario by line |
 | `DEVICE_UDID=<serial> npm test` | run on another device without editing `env.json` |
 | `APK=T-017 npm test` | the newest build that covers request `T-017` |
+| `APK=T-014_20261215-0130.apk npm test` | pin one exact build (a request that names an older APK) |
 | `APK_ALREADY_INSTALLED=1 npm test` | debug the suite against the installed app (result not traceable to a build) |
 | `npm run report:allure:generate` · `report:allure:open` | Allure report from the accumulated results |
+| `ALLURE_RESULTS_DIR=tests/reports/allure-publish/results npm test` → `npm run report:publish` | one run in its own results folder, then published to GitHub Pages (`gh-pages`): image/video attachments stripped, refused if any text holds an e-mail, a JWT or an `env.local.json` value; trends carried over (`--dry-run` builds without pushing) |
 | `npm run docs:lint` | validate `.agents/` (hot/cold rules) |
 
 ---
@@ -166,6 +172,7 @@ Session skills in `.agents/skills/`: `init-project-context`, `update-context`, `
 * [ ] **Dedicated emulator** with São Paulo time zone and fixed DNS, then a hosted emulator CI job.
 * [x] **R3 / R4 first pass:** offline practice (free hints, win, loss, connection back), weekly ranking, streak and the day-3 milestone bonus on a won word of the day.
 * [ ] **R2 coverage** as the app ships account deletion.
+* [x] **Showcase evidence:** every scenario screen-recorded, video + app logcat attached on failure; text-only Allure report published to GitHub Pages.
 
 ---
 

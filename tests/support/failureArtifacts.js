@@ -15,20 +15,27 @@ function formatLogLine(record) {
     `  message: ${record.message ?? '(no message)'}`,
     `  screenshot: ${record.screenshotPath ?? '(capture failed)'}`,
     `  page-source: ${record.pageSourcePath ?? '(capture failed)'} (${record.pageSourceBytes} bytes)${suspectNote}`,
+    `  logcat: ${record.logcatPath ?? '(not captured)'}`,
+    `  video: ${record.videoPath ?? '(not captured)'}`,
     '',
   ].join('\n')
 }
 
-// Screenshot + UI tree dump at the moment of failure, namespaced per session, plus the consolidated log
-// and a pointer to the last failure. Diagnosis order (`[R-EVID]`): failures.jsonl → classified record →
-// page-source → screenshot.
-export async function captureFailureArtifacts({
-  driver, sessionLabel, testTitle, error,
-}) {
-  const safeTitle = testTitle.replace(/[^a-z0-9-_]+/gi, '_')
+// Path prefix of every artifact of one failed scenario (screenshot, page-source, video, logcat).
+export function artifactBase(sessionLabel, testTitle) {
   const dir = path.join('tests', 'reports', sessionLabel)
   mkdirSync(dir, { recursive: true })
-  const base = path.join(dir, safeTitle)
+  return path.join(dir, testTitle.replace(/[^a-z0-9-_]+/gi, '_'))
+}
+
+// Screenshot + UI tree dump at the moment of failure, namespaced per session, plus the consolidated log
+// and a pointer to the last failure. `evidence` = paths saved by evidence.js (video, logcat). Diagnosis
+// order (`[R-EVID]`): failures.jsonl → classified record → logcat → page-source → screenshot → video.
+export async function captureFailureArtifacts({
+  driver, sessionLabel, testTitle, error, evidence = {},
+}) {
+  const dir = path.join('tests', 'reports', sessionLabel)
+  const base = artifactBase(sessionLabel, testTitle)
   const classified = error ? classifyError(error) : null
 
   let screenshotPath = null
@@ -60,6 +67,8 @@ export async function captureFailureArtifacts({
     pageSourcePath,
     pageSourceBytes,
     pageSourceSuspect: pageSourceBytes > 0 && pageSourceBytes < SUSPICIOUSLY_SMALL_PAGE_SOURCE_BYTES,
+    logcatPath: evidence.logcatPath ?? null,
+    videoPath: evidence.videoPath ?? null,
   }
   const logLine = formatLogLine(record)
   appendFileSync(path.join(dir, 'failures.jsonl'), `${JSON.stringify(record)}\n`, 'utf-8')

@@ -91,4 +91,25 @@ export class GamePage extends BasePage {
   }
 
   async tapBack() { await this.tap(GAME.back) }
+
+  // The game content (category → hint card) scrolls above the keyboard; on a short screen the end of the
+  // hint card ("Sem mais dicas") is below its fold (Samsung A25, 2026-12-17). The gesture area is bounded
+  // by tagged elements, so it never lands on the keyboard (a swipe there could press a key).
+  async scrollGameContentUntilVisible(tag, maxSwipes = 4) {
+    for (let i = 0; i <= maxSwipes; i++) {
+      for (const el of await this.driver.$$(BasePage.selector(tag))) {
+        if (await el.isDisplayed()) return el
+      }
+      const top = await (await this.driver.$(BasePage.selector(GAME.category))).getLocation()
+      const card = await this.driver.$(BasePage.selector(GAME.hintCard))
+      const { y } = await card.getLocation()
+      const { height } = await card.getSize()
+      const { width } = await this.driver.getWindowSize()
+      await this.driver.execute('mobile: scrollGesture', {
+        left: Math.round(width * 0.1), top: Math.round(top.y), width: Math.round(width * 0.8),
+        height: Math.round(y + height - top.y), direction: 'down', percent: 0.8,
+      })
+    }
+    throw new Error(`element ("${tag}") still not displayed after ${maxSwipes} scrolls of the game content`)
+  }
 }

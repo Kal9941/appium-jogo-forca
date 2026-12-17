@@ -14,6 +14,7 @@
     "db:check": "node scripts/check-db.mjs",
     "report:allure:generate": "allure generate tests/reports/allure-results --output tests/reports/allure-report --clean",
     "report:allure:open": "allure open tests/reports/allure-report",
+    "report:publish": "node scripts/publish-report.mjs",
     "docs:lint": "node .agents/lint-agents.js"
   },
   "devDependencies": {

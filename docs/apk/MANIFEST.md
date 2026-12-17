@@ -115,3 +115,22 @@
 - Changes since previous APK:
   - 2a0d131 docs(roadmap): R4-01 committed 5c27609, B-008 done, T-013 open
 - SHA-256: eebc00868ae227de02d63c42d7643a24a0884888deb67c8a465b352c7da98a66
+
+## T-016_20261217-2017.apk
+- Commit: a0cc129+dirty · Built: 2026-12-17 20:17 · Flavor: devDebug · versionName 0.6.0.1 · versionCode 9
+- Requests: T-016
+- Changes since previous APK:
+  - a0cc129 docs(roadmap): F-010 adopted, T-015 opened, R5-02 mockups approved
+  - 7d5905e docs(roadmap): open R5 improvements, move the Play launch to R6
+  - 8f621a6 docs(spec): R5 improvements design (nickname filter, daily reminder, email login)
+  - 0b42081 docs(roadmap): record D-37 minimum app version and D-38 backward-compatible prod contract
+  - d86553d docs: record T-013 and T-014 suite passes; refresh status counts
+  - 9c2d6e7 fix(practice,ranking): deferred review minors; close R3 and R4
+- SHA-256: 0b3e2ce08b5af702c62157329a80b3cb91d9d19e60941dbe74d513b50bc10ccc
+
+## T-016_20261217-2036.apk
+- Commit: a0cc129+dirty · Built: 2026-12-17 20:36 · Flavor: devDebug · versionName 0.6.0.1 · versionCode 9
+- Requests: T-016
+- Changes since previous APK:
+  - (no new commits)
+- SHA-256: 94da288a70837175c3b2f25e8025be9ceed99ff1397e80c04707c209870d8366

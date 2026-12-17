@@ -22,12 +22,12 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 | `1.home.feature` | 1 | Home (guest) | |
 | `2.game.feature` | 7 | Game, hints, loss, resume (back, app kill) | win/score/level up wait for `S-001` |
 | `3.levels.feature` | 1 | Points and levels | |
-| `4.account.feature` | 11 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, Google sign-in | `T-003`…`T-008`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
+| `4.account.feature` | 12 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, nickname filter, Google sign-in | `T-003`…`T-008`, `T-015`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
 | `5.daily.feature` | 8 | Word of the day: card available / in progress / done, daily game badge, lost and won daily Result, guest lock, streak (0, seeded 2 → day-3 bonus), one `daily_status` per Home return | `T-009`, `T-010`, `T-013`; QA word PORTA-RETRATO + `qa_seed_streak` (db `S-003`) |
 | `6.ranking.feature` | 4 | Ranking: daily/weekly/overall with own row, quick tab switching, rotation, guest login dialog | `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` | 4 | Settings: dark mode, guest account section, Google sheet cancel, app version (T-005, T-006, T-008) | |
 | `7.offline.feature` | 7 | Offline screen (R1): launch, start a game; offline practice (R3-01): free hints, double-tap guard, win, loss, connection back | `@offline`; 7.3–7.6 turn the phone radios off (USB) |
-| **Total** | **43** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15; 7.7 on 2026-12-15) | run on the operator's phone (USB) |
+| **Total** | **44** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15; 7.7 on 2026-12-15; 4.12 on 2026-12-17) | run on the operator's phone (USB) |
 
 ---
 
@@ -44,7 +44,8 @@ appium-jogo-forca/
 ├── docs/apk/         APKs deposited by the app's session (+ MANIFEST.md, one block per APK with its SHA-256, written by the app's publish-apk.sh); .apk not in git
 ├── tests/services/QaAccountService.js   QA sign-in + `qa_reset_player` (the only HTTP write)
 ├── scripts/check-db.mjs   `npm run db:check`: dev database reachable + anonymous sign-ins on
-├── wdio.shared.conf.js    hooks: onPrepare (db check → APK select/verify/install/clear) · beforeScenario (clearApp → launch → start screen) · afterScenario (failure artifacts, @offline/@clock restore)
+├── scripts/publish-report.mjs   `npm run report:publish`: one run's Allure report → `gh-pages` (text only, privacy gate)
+├── wdio.shared.conf.js    hooks: onPrepare (db check → APK select/verify/install/clear) · beforeScenario (evidence start → clearApp → launch → start screen) · afterScenario (evidence stop: video + logcat kept on failure → failure artifacts, @offline/@clock restore)
 ├── wdio.android.conf.js   UiAutomator2 capabilities (appPackage com.kal9941.forca.dev, noReset — the framework resets)
 ├── env.json / env.local.json
 └── tests/
@@ -52,14 +53,14 @@ appium-jogo-forca/
     ├── steps/        <n>.<area>.steps.js (none yet)
     ├── pages/        BasePage.js (byTag, waitForVisible/Gone, tap, type, attribute, labelOf, swipe)
     ├── services/     SupabaseService.js (ensureReachable, select on anon-readable config tables)
-    ├── support/      loadEnv, sessionLabel, errorHandler, failureArtifacts, appLifecycle, apk, device
+    ├── support/      loadEnv, sessionLabel, errorHandler, failureArtifacts, evidence (screen recording + `logcat -s Forca`, Allure attachments), appLifecycle, apk, device
     └── reports/      <SESSION_LABEL>/ + allure-results/ + error-categories.json (git-ignored)
 ```
 
 ---
 
 ## 4. Environment Variables and Configuration
-- `env.json` (versioned, placeholders and paths: `app.appPackage = com.kal9941.forca.dev`, `app.apkDir = docs/apk`, `device.udid = emulator-5554` placeholder for the AVD of `P0-02`, `appium.port = 4723`) · `env.local.json` (git-ignored: `supabase.url`/`anonKey` of `dev`, test account credentials later). `SESSION_LABEL` namespaces reports. Run-time variables: `DEVICE_UDID`/`DEVICE_NAME` (another device without editing env), `APK=T-NNN` (newest APK covering that request), `APK_ALREADY_INSTALLED=1` (suite debugging only — result never recorded in a `T-NNN`).
+- `env.json` (versioned, placeholders and paths: `app.appPackage = com.kal9941.forca.dev`, `app.apkDir = docs/apk`, `device.udid = emulator-5554` placeholder for the AVD of `P0-02`, `appium.port = 4723`) · `env.local.json` (git-ignored: `supabase.url`/`anonKey` of `dev`, test account credentials later). `SESSION_LABEL` namespaces reports. Run-time variables: `DEVICE_UDID`/`DEVICE_NAME` (another device without editing env), `APK=T-NNN` (newest APK covering that request) or `APK=<file name>` (one exact build), `ALLURE_RESULTS_DIR` (one run's own Allure results, for `npm run report:publish`), `REPORT_DEVICE` (device line of the published report), `APK_ALREADY_INSTALLED=1` (suite debugging only — result never recorded in a `T-NNN`).
 
 ---
 
@@ -79,7 +80,7 @@ appium-jogo-forca/
 | `1.home.feature` · 1.1 | 1 | Home | Home (§10.1) · `HomePage.js` |
 | `2.game.feature` · 2.1–2.7 | 7 | Game | Game + hint dialog (§10.5), Result (§10.6) · `GamePage.js`, `ResultPage.js` |
 | `3.levels.feature` · 3.1 | 1 | Points and levels | Points (§10.2) · `PointsPage.js` |
-| `4.account.feature` · 4.1–4.11 | 11 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI) · `QaAccountService.js`, `NicknameDialog.js` · `T-003`, `T-004`, `T-007`, `T-008` |
+| `4.account.feature` · 4.1–4.12 | 12 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI) · `QaAccountService.js`, `NicknameDialog.js` · `T-003`, `T-004`, `T-007`, `T-008` |
 | `5.daily.feature` · 5.1–5.8 | 8 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12), Settings (§10.9) · `DailyCard.js`, `QaAccountService.dailyStatus`/`seedStreak`, app log `files/forca.log` · `T-009`, `T-010`, `T-013` |
 | `6.ranking.feature` · 6.1–6.4 | 4 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008`, `T-013` |
 | `8.settings.feature` · 8.1–8.4 | 4 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008` |
@@ -131,6 +132,7 @@ appium-jogo-forca/
 | 4.9 | 75 | Dismissing the Google sheet from the home screen keeps the guest and logs the cancel | — | `home_button_google` → sheet in front (`com.google.android.gms`) → BACK → no notice (4 s window), guest Home 0 pts; logcat (`getLogs('logcat')`) `GetCredentialCancellationException … TYPE_USER_CANCELED`, ≤ 200 chars (`T-006`) |
 | 4.10 | 81 | Choosing a nickname rejects an invalid and a taken name and saves a free one | — | QA login → Settings nickname → `ab` → format error; `kal_9` → taken error; `qa_teste_<6>` → "Apelido salvo.", Settings and Home footer show it (`T-007`, `T-008`) |
 | 4.11 | 98 | A guest with no points signs in with the device's Google account | — | guest 0 pts → `home_button_google` → first account of the sheet (`com.google.android.gms:id/account_name`) → "Conta conectada."; Home scrolled to the end has no Google button nor guest footer; Settings shows the account (`T-008` item 4, no D-34) |
+| 4.12 | 107 | The nickname filter refuses disguised blocked words and accepts an ordinary name with dots | — | QA login → Settings nickname → `p0rr4`, `porrrra`, `p.o.r.r.a` → "Esse apelido não é permitido. Escolha outro.", dialog open; `qa.ana.paula.<3>` → "Apelido salvo.", Settings shows it (`T-015`, db `F-010`) |
 
 ### 6.3b `8.settings.feature` — Settings
 | # | L: | Scenario | Tags | What it validates |
@@ -194,6 +196,7 @@ appium-jogo-forca/
 | R2 Google sheet cancel (silent, logged) | 4.9, 8.3 | covered |
 | R2 Google link with guest points, D-34 discard dialog | — | manual (operator decision, `T-008` item 4): deterministic guest points not available |
 | R2 nickname (rules, taken, saved, Home footer) | 4.10 | covered |
+| R5 nickname filter (digit spellings, repeated letters, dotted; ordinary name saves) | 4.12 | covered |
 | R2 Google sign-in of a guest with 0 pts | 4.11 | covered |
 | R2 rankings (daily/overall, own row, tab switching, guest login dialog) | 6.1–6.3 | covered |
 | R4 weekly ranking (tab order, caption, own row without points, rotation) | 6.4 | covered; `RankingRoute(tab="weekly")` entry: no screen passes it |

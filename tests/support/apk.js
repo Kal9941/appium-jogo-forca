@@ -50,6 +50,12 @@ export function listApks(dir = env.app.apkDir) {
 export function selectApk(request = process.env.APK) {
   const all = listApks()
   if (all.length === 0) throw new Error(`apk_missing: no APK named T-NNN_YYYYMMDD-HHmm.apk in ${env.app.apkDir}`)
+  // `APK=<exact file name>` pins one build (a request that names an older APK, e.g. `T-015` → T-014's build).
+  if (request && request.endsWith('.apk')) {
+    const pinned = all.find((a) => a.name === request)
+    if (!pinned) throw new Error(`apk_missing: ${request} not found in ${env.app.apkDir}`)
+    return pinned
+  }
   const candidates = request ? all.filter((a) => a.coversUpTo >= Number(request.slice(2))) : all
   if (candidates.length === 0) throw new Error(`apk_missing: no APK covers ${request} in ${env.app.apkDir}`)
   return candidates[candidates.length - 1]

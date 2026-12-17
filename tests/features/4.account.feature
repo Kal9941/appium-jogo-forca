@@ -102,3 +102,20 @@ Feature: Account
     And the home screen has no Google button
     When the player opens the settings screen
     Then the settings screen shows the signed-in account and the sign-out button
+
+  # T-015: db F-010 nickname filter (digit spellings, repeated letters, dotted) and a false-hit guard.
+  Scenario: 4.12 The nickname filter refuses disguised blocked words and accepts an ordinary name with dots
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player opens the nickname dialog from the settings screen
+    And the player submits the nickname "p0rr4"
+    Then the nickname dialog shows the not allowed nickname error
+    When the player submits the nickname "porrrra"
+    Then the nickname dialog shows the not allowed nickname error
+    When the player submits the nickname "p.o.r.r.a"
+    Then the nickname dialog shows the not allowed nickname error
+    When the player submits a free ordinary nickname with dots
+    Then the nickname saved notice is shown
+    And the settings screen shows the new nickname

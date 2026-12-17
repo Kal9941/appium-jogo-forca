@@ -5,7 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from './tests/support/loadEnv.js'
 import { getSessionLabel } from './tests/support/sessionLabel.js'
-import { captureFailureArtifacts, logClassifiedFailure } from './tests/support/failureArtifacts.js'
+import { artifactBase, captureFailureArtifacts, logClassifiedFailure } from './tests/support/failureArtifacts.js'
+import { startScenarioEvidence, finishScenarioEvidence } from './tests/support/evidence.js'
 import { resetAppState, launchApp, waitForStartScreen } from './tests/support/appLifecycle.js'
 import { SupabaseService } from './tests/services/SupabaseService.js'
 import { ensureAdbRoot, restoreClock, restoreNetwork } from './tests/support/device.js'
@@ -45,8 +46,9 @@ export const sharedConfig = {
     'spec',
     ['json', { outputDir: path.join('tests', 'reports', sessionLabel) }],
     // allure-results is shared across runs and append-only: that is what gives history/trends.
+    // `ALLURE_RESULTS_DIR` sends one run to its own folder (the published report, scripts/publish-report.mjs).
     ['allure', {
-      outputDir: path.join('tests', 'reports', 'allure-results'),
+      outputDir: process.env.ALLURE_RESULTS_DIR || path.join('tests', 'reports', 'allure-results'),
       useCucumberStepReporter: false,
       disableWebdriverStepsReporting: true,
       disableWebdriverScreenshotsReporting: false,
@@ -82,17 +84,24 @@ export const sharedConfig = {
   },
 
   // State isolation: clean app (fresh guest) per scenario (`R-ISOLATE`).
+  // Screen recording + app log start first, so a failure's evidence covers the whole scenario.
   beforeScenario: async function () {
+    await startScenarioEvidence(driver)
     await resetAppState(driver)
     await launchApp(driver)
     await waitForStartScreen(driver)
   },
 
   afterScenario: async function (world, result) {
-    if (result.error) {
+    const failed = Boolean(result.error)
+    const base = failed ? artifactBase(sessionLabel, world.pickle.name) : null
+    // Stops the recording always (discarded on a pass); on a failure saves video + logcat and attaches
+    // them to the Allure report.
+    const evidence = await finishScenarioEvidence(driver, { failed, base })
+    if (failed) {
       logClassifiedFailure(result.error)
       await captureFailureArtifacts({
-        driver, sessionLabel, testTitle: world.pickle.name, error: result.error,
+        driver, sessionLabel, testTitle: world.pickle.name, error: result.error, evidence,
       })
     }
     // Always undo device changes, passing or failing (after the failure artifacts, so they show the

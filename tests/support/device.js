@@ -69,11 +69,25 @@ export async function disableNetwork(driver, { radios = false } = {}) {
   await driver.execute('mobile: setConnectivity', { wifi: false, data: false })
 }
 
+// The device's own network back, proven the way the app reads it (`ConnectivityWatcher`): a non-IMS network
+// with `IS_VALIDATED` in `dumpsys connectivity`. Not a ping: a carrier may drop ICMP (2026-12-15, phone on LTE
+// after wifi failed to rejoin).
+export const hasValidatedNetwork = async (driver) => String(await shell(driver, 'dumpsys', ['connectivity']).catch(() => ''))
+  .split(/\r?\n/).some((l) => /NetworkAgentInfo\{/.test(l) && /IS_VALIDATED/.test(l) && !/extra: ims/.test(l))
+const NETWORK_BACK_TIMEOUT_MS = 90000
+
 export async function restoreNetwork(driver) {
   if (radiosOff) {
     await shell(driver, 'cmd', ['wifi', 'set-wifi-enabled', 'enabled'])
     await shell(driver, 'svc', ['data', 'enable'])
     radiosOff = false
+    // Wait until the device is really back online (`R-WAIT`): the next scenario's fresh guest signs in at
+    // launch, and a wifi still rejoining sends it to the Offline screen (Samsung A25, regression 2026-12-17:
+    // 7.4, 7.6 and 8.1 each started offline right after a radios scenario).
+    await driver.waitUntil(() => hasValidatedNetwork(driver), {
+      timeout: NETWORK_BACK_TIMEOUT_MS, interval: 2000,
+      timeoutMsg: `no validated network ${NETWORK_BACK_TIMEOUT_MS}ms after the radios came back`,
+    })
     return
   }
   if (isRealDevice()) {
