@@ -1,0 +1,1 @@
+[{"values":["app-jogo-forca (Android, Jetpack Compose)"],"name":"App"},{"values":["Supabase dev (real, no mocks)"],"name":"Database"},{"values":["T-014_20261215-0130.apk (versionName 0.5.1.1)"],"name":"APK under test"},{"values":["WebdriverIO + Cucumber, Appium UiAutomator2"],"name":"Stack"},{"values":["Samsung Galaxy A25, Android 16 (USB)"],"name":"Device"}]

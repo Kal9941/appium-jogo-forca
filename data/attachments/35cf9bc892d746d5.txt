@@ -1,0 +1,9 @@
+--------- beginning of main
+12-17 20:04:40.763 I/Forca   (10605): event app start dev 0.5.1.1 (8)
+12-17 20:04:41.401 I/Forca   (10605): event screen Home
+12-17 20:04:41.975 I/Forca   (10605): auth signInAnonymously -> 200 (640 ms)
+12-17 20:04:41.975 I/Forca   (10605): event session new_guest
+12-17 20:04:42.245 I/Forca   (10605): select level_config -> 200 (267 ms)
+12-17 20:04:42.437 I/Forca   (10605): select difficulty_points -> 200 (429 ms)
+12-17 20:04:42.442 I/Forca   (10605): select game_rules -> 200 (448 ms)
+12-17 20:04:42.629 I/Forca   (10605): select profiles -> 200 (185 ms)

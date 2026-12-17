@@ -1,0 +1,6 @@
+--------- beginning of main
+12-17 20:12:17.566 I/Forca   (18606): event app start dev 0.5.1.1 (8)
+12-17 20:12:18.163 I/Forca   (18606): event screen Home
+12-17 20:12:18.306 I/Forca   (18606): auth signInAnonymously -> offline (209 ms)
+12-17 20:12:18.307 I/Forca   (18606): event session failed offline
+12-17 20:12:18.318 I/Forca   (18606): event screen Offline

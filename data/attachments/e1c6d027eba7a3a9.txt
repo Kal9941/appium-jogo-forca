@@ -1,0 +1,22 @@
+--------- beginning of main
+12-17 20:03:46.242 I/Forca   ( 9573): event app start dev 0.5.1.1 (8)
+12-17 20:03:46.850 I/Forca   ( 9573): event screen Home
+12-17 20:03:47.571 I/Forca   ( 9573): auth signInAnonymously -> 200 (785 ms)
+12-17 20:03:47.571 I/Forca   ( 9573): event session new_guest
+12-17 20:03:47.858 I/Forca   ( 9573): select difficulty_points -> 200 (246 ms)
+12-17 20:03:47.869 I/Forca   ( 9573): select game_rules -> 200 (273 ms)
+12-17 20:03:47.898 I/Forca   ( 9573): select level_config -> 200 (322 ms)
+12-17 20:03:48.140 I/Forca   ( 9573): select profiles -> 200 (241 ms)
+12-17 20:03:49.277 I/Forca   ( 9573): event screen Home
+12-17 20:03:49.403 I/Forca   ( 9573): auth signOut -> 200 (148 ms)
+12-17 20:03:49.689 I/Forca   ( 9573): auth qaLogin -> 200 (284 ms)
+12-17 20:03:49.690 I/Forca   ( 9573): event session qa_login
+12-17 20:03:49.992 I/Forca   ( 9573): rpc daily_status -> 200 (301 ms)
+12-17 20:03:49.992 I/Forca   ( 9573): event daily available
+12-17 20:03:51.126 I/Forca   ( 9573): select profiles -> 200 (1422 ms)
+12-17 20:03:52.364 I/Forca   ( 9573): event screen Settings
+12-17 20:03:52.661 I/Forca   ( 9573): select profiles -> 200 (249 ms)
+12-17 20:03:58.305 I/Forca   ( 9573): event nickname invalid Length
+12-17 20:04:11.522 I/Forca   ( 9573): rpc set_nickname -> offline (10049 ms)
+12-17 20:04:11.522 I/Forca   ( 9573): event nickname failed offline
+12-17 20:04:11.526 I/Forca   ( 9573): event notice offline Sem conexão. Tente de novo.

@@ -1,0 +1,17 @@
+--------- beginning of main
+12-17 20:10:34.563 I/Forca   (16873): event app start dev 0.5.1.1 (8)
+12-17 20:10:35.151 I/Forca   (16873): event screen Home
+12-17 20:10:35.871 I/Forca   (16873): auth signInAnonymously -> 200 (785 ms)
+12-17 20:10:35.871 I/Forca   (16873): event session new_guest
+12-17 20:10:36.131 I/Forca   (16873): select game_rules -> 200 (242 ms)
+12-17 20:10:36.150 I/Forca   (16873): select level_config -> 200 (277 ms)
+12-17 20:10:36.343 I/Forca   (16873): select difficulty_points -> 200 (443 ms)
+12-17 20:10:36.523 I/Forca   (16873): select profiles -> 200 (178 ms)
+12-17 20:10:40.189 I/Forca   (17146): event app start dev 0.5.1.1 (8)
+12-17 20:10:40.724 I/Forca   (17146): event session restored
+12-17 20:10:40.826 I/Forca   (17146): event screen Home
+12-17 20:10:48.168 I/Forca   (17146): select game_rules -> offline (7405 ms)
+12-17 20:10:48.171 I/Forca   (17146): select level_config -> offline (7444 ms)
+12-17 20:10:48.175 I/Forca   (17146): select difficulty_points -> offline (7402 ms)
+12-17 20:10:48.186 I/Forca   (17146): event screen Offline
+12-17 20:10:51.187 I/Forca   (17146): event screen Game
