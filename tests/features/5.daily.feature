@@ -78,3 +78,37 @@ Feature: Word of the day
     Then the daily result shows the doubled points, the 3-day streak bonus inside the total and the next bonus
     When the player goes home from the daily result
     Then the word of the day card shows it won with a 3-day streak and no next bonus
+
+  # T-016: daily-word reminder (dev launch extra `qa_notify`) and the once-only notification permission prompt.
+  Scenario: 5.9 The reminder check notifies a signed-in player who has not played the word of the day and the notification opens home
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the word of the day card is available
+    When the daily reminder check runs now
+    Then the app logged the reminder as shown
+    And the word of the day notification is in the shade
+    When the player taps the word of the day notification
+    Then the home screen is shown again
+
+  Scenario: 5.10 The reminder check skips a player who already finished the word of the day
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player has lost the word of the day and gone back home
+    When the daily reminder check runs now
+    Then the app logged the reminder as skipped because the word was played
+    And there is no word of the day notification
+
+  # Starts from the fresh-install permission state (revoked, flags cleared) instead of the granted default.
+  @notify_prompt
+  Scenario: 5.11 The notification permission is asked once, back home after the first finished word of the day
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    When the player loses the word of the day and goes back home
+    Then the system asks for the notification permission
+    When the player allows notifications
+    Then the home screen is shown with notifications allowed
+    When the player opens the finished word of the day and goes back home
+    Then the system does not ask for the notification permission again

@@ -9,10 +9,21 @@ const env = loadEnv()
 
 const byTag = (tag) => `android=new UiSelector().resourceId("${tag}")`
 
-export async function resetAppState(driver) {
+// Kills the app process without clearing its storage, and waits until it is gone. `am force-stop` + `pidof`
+// instead of `mobile: terminateApp`: from 0.7.4.2 on the A25 the latter kept reporting "still running after
+// 5000ms" although `force-stop` ends the process within a second (2026-12-18).
+export async function killApp(driver) {
   const appId = env.app.appPackage
-  await driver.execute('mobile: terminateApp', { appId }).catch(() => {})
-  await driver.execute('mobile: clearApp', { appId })
+  await driver.execute('mobile: shell', { command: 'am', args: ['force-stop', appId] })
+  await driver.waitUntil(async () => {
+    const pid = await driver.execute('mobile: shell', { command: 'pidof', args: [appId] }).catch(() => '')
+    return String(pid).trim() === ''
+  }, { timeout: 10000, interval: 500, timeoutMsg: `${appId} still running 10000ms after am force-stop` })
+}
+
+export async function resetAppState(driver) {
+  await killApp(driver).catch(() => {})
+  await driver.execute('mobile: clearApp', { appId: env.app.appPackage })
 }
 
 export async function launchApp(driver) {

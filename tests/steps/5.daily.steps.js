@@ -2,7 +2,8 @@ import { Given, When, Then } from '@wdio/cucumber-framework'
 import { expect, driver } from '@wdio/globals'
 import path from 'node:path'
 import { BasePage } from '../pages/BasePage.js'
-import { shell } from '../support/device.js'
+import { shell, notificationPermissionGranted } from '../support/device.js'
+import { launchWithExtras } from '../support/appLifecycle.js'
 import { loadEnv } from '../support/loadEnv.js'
 import { HomePage } from '../pages/HomePage.js'
 import { GamePage, GAME } from '../pages/GamePage.js'
@@ -123,7 +124,7 @@ When('the player opens the ranking from the daily result', async () => {
 Then('the ranking opens on the daily tab', async () => {
   expect(await ranking().textOf(RANKING.title)).toBe('Ranking')
   expect(await ranking().selected(RANKING.tabDaily)).toBe(true)
-  expect(await ranking().selected(RANKING.tabOverall)).toBe(false)
+  expect(await ranking().selected(RANKING.tabMonthly)).toBe(false)
 })
 
 When('the player goes back from the ranking', async () => {
@@ -186,7 +187,7 @@ Then('the daily result of the lost word of the day is shown with no keyboard', a
 Then('the word of the day card is locked for the guest', async () => {
   await card().waitUntilShown()
   expect(await card().textOf(DAILY.title)).toBe('Palavra do dia · pontos em dobro')
-  expect(await card().textOf(DAILY.state)).toBe('Entre com Google para jogar e aparecer no ranking.')
+  expect(await card().textOf(DAILY.state)).toBe('Entre na sua conta para jogar e aparecer no ranking.')
   expect(await card().count(DAILY.button)).toBe(0)
 })
 
@@ -332,4 +333,105 @@ Then('the word of the day card shows it won with a 3-day streak and no next bonu
   expect(await card().count(DAILY.streakNext)).toBe(0)
   expect(typeof this.dailyPosition).toBe('number') // the account has a nickname
   expect(await card().textOf(DAILY.position)).toBe(`${this.dailyPosition}º`)
+})
+
+// ---- 5.9–5.11 Daily-word reminder (T-016 items 3–5)
+
+// Dev launch extra `qa_notify=true` runs the 9:00 check at once, without restarting the task (app T-016);
+// its outcome is one `Forca` log line: `reminder shown daily` | `reminder skipped <reason>`.
+const REMINDER_TITLE = 'Palavra do dia'
+const REMINDER_TEXT = 'A palavra do dia já está esperando por você.'
+// The Android 13+ permission prompt is system UI (`com.android.permissioncontroller`): its own ids.
+const PERMISSION_ALLOW = 'id=com.android.permissioncontroller:id/permission_allow_button'
+const PERMISSION_MESSAGE = 'id=com.android.permissioncontroller:id/permission_message'
+
+When('the daily reminder check runs now', async function () {
+  await driver.getLogs('logcat') // clears: the next read returns only lines after the check
+  await launchWithExtras(driver, { qa_notify: 'true' })
+  let line = ''
+  await driver.waitUntil(async () => {
+    // `reminder run_now qa_notify` comes first; the outcome line is `reminder shown …` / `reminder skipped …`.
+    const lines = (await driver.getLogs('logcat')).map((e) => e.message).filter((m) => /reminder (shown|skipped)/.test(m))
+    if (lines.length) line = lines[lines.length - 1]
+    return line !== ''
+  }, { timeout: 20000, interval: 1000, timeoutMsg: 'no "reminder shown|skipped" line in the app log 20000ms after qa_notify' })
+  this.reminderLog = line
+})
+
+Then('the app logged the reminder as shown', function () {
+  expect(this.reminderLog).toContain('reminder shown daily')
+})
+
+Then('the app logged the reminder as skipped because the word was played', function () {
+  expect(this.reminderLog).toContain('reminder skipped played')
+})
+
+// The shade is system UI: the notification is found by its own text, which is what is under test.
+const shadeText = (text) => `android=new UiSelector().text("${text}")`
+
+Then('the word of the day notification is in the shade', async () => {
+  await driver.openNotifications()
+  const title = await driver.$(shadeText(REMINDER_TITLE))
+  await title.waitForDisplayed({ timeout: 10000, timeoutMsg: `no "${REMINDER_TITLE}" notification in the shade` })
+  expect((await driver.$$(shadeText(REMINDER_TEXT))).length).toBeGreaterThan(0)
+})
+
+When('the player taps the word of the day notification', async () => {
+  await (await driver.$(shadeText(REMINDER_TITLE))).click()
+})
+
+const appNotificationPosted = async () => new RegExp(`NotificationRecord\\(.*pkg=${env.app.appPackage.replace(/\./g, '\\.')}`)
+  .test(String(await shell(driver, 'dumpsys', ['notification'])))
+
+Then('there is no word of the day notification', async () => {
+  // The skip log line already arrived (sentinel); a short window proves nothing is posted after it (`[R-AFP]`).
+  const end = Date.now() + 3000
+  while (Date.now() < end) {
+    expect(await appNotificationPosted()).toBe(false)
+    await driver.pause(500) // polling interval inside an observation window with an explicit end (`R-WAIT`)
+  }
+})
+
+When('the player loses the word of the day and goes back home', async function () {
+  this.guesses = []
+  await home().waitUntilLoaded()
+  await card().open()
+  await game().waitUntilLoaded()
+  await playUntilOver(this)
+  await result().scrollUntilVisible(RESULT.home)
+  await result().tapHome()
+})
+
+Then('the system asks for the notification permission', async () => {
+  const allow = await driver.$(PERMISSION_ALLOW)
+  await allow.waitForDisplayed({ timeout: 15000, timeoutMsg: 'no notification permission prompt back on Home' })
+  expect(await (await driver.$(PERMISSION_MESSAGE)).isDisplayed()).toBe(true)
+})
+
+When('the player allows notifications', async () => {
+  await (await driver.$(PERMISSION_ALLOW)).click()
+})
+
+Then('the home screen is shown with notifications allowed', async () => {
+  await home().waitUntilLoaded()
+  expect(await notificationPermissionGranted(driver)).toBe(true)
+})
+
+When('the player opens the finished word of the day and goes back home', async () => {
+  await card().waitUntilShown()
+  await card().open()
+  await result().waitUntilLoaded()
+  await result().scrollUntilVisible(RESULT.home)
+  await result().tapHome()
+  await home().waitUntilLoaded()
+})
+
+Then('the system does not ask for the notification permission again', async () => {
+  // Home is back (sentinel); the prompt never appears during the window (`[R-AFP]`).
+  const end = Date.now() + 5000
+  while (Date.now() < end) {
+    expect((await driver.$$(PERMISSION_ALLOW)).length).toBe(0)
+    await driver.pause(500) // polling interval inside an observation window with an explicit end (`R-WAIT`)
+  }
+  expect(await home().count('home_text_title')).toBe(1)
 })

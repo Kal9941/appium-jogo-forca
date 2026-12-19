@@ -5,6 +5,21 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <scenario/identifiers> · request · result`.
+- 2026-12-18 (Testes) · `T-013`, `T-015`, `T-016`, `T-017`, `T-019`, `T-020`, `T-024` · — · archived from `ROADMAP.md` §6 (`[R-QUEUE]`): all passed and acknowledged by the app; results in the `T-NNN` entries of this section.
+- 2026-12-18 (Testes) · 6.5 · operator "aprovado" · signed off; `@wip` removed. `T-023` (2)–(3): wait for 2027-01-01 (operator). Full regression on `T-026` approved.
+- 2026-12-18 (Testes) · `T-024` · portrait only + keyboard row 0.7.4.2 · passed: 6.4 turned via system `user_rotation` (Appium rotation refused); `killApp` (`am force-stop` + `pidof`) replaces `terminateApp`, which kept reporting "still running".
+- 2026-12-18 (Testes) · `T-021`–`T-023` · rankings Diário/Semanal/Mensal + history (6.x rewritten, new 6.5 `@wip` green 2x), Home layout, monthly level (inactive until 2027-01-01) · passed partially: turn card from 2026-12-19; `T-023` (2) to the operator.
+- 2026-12-18 (Testes) · 4.15–4.17 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-18 (Testes) · `T-020` · nickname limit 0.7.2.1 (run on 0.7.3.1) · passed: 4.15–4.17 new `@wip` green 2x (db `S-005`, `S-006`); 4.10 4th attempt (operator): idle wait off around save + notice; tagged TextViews read by own text.
+- 2026-12-18 (Testes) · 3.2 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-18 (Testes) · `T-019` · scoring help 0.7.1.1 · passed: 3.2 new `@wip` green 2x (`BasePage.descriptionOf`: Compose puts an icon button's description on the inner icon).
+- 2026-12-18 (Testes) · `T-018` (6) · 3.x/4.x/5.x/6.x/8.x green on 0.7.1.1 incl. 4.11; adapted to 0.7.0.2 (`home_button_login`, password rule, account copy without "Google").
+- 2026-12-18 (Testes) · 4.13, 4.14 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-18 (Testes) · `T-018` item 1 · 4.13, 4.14 new `@wip`, green 2x: eye state read from the toggle's description (`password` attribute stays true), one field error at a time, Samsung Pass save offer declined after a filled form.
+- 2026-12-18 (Testes) · 5.9–5.11, 8.5, 8.6 · operator "aprovado" · signed off; `@wip` removed.
+- 2026-12-18 (Testes) · `T-016` · app daily-word reminder 0.6.0.1 (on `T-018` 0.7.0.1) · passed: 5.9–5.11, 8.5, 8.6 new `@wip` green 2x; 4.x/5.x/8.x green 1x except 4.11 (Google consent pending on the new phone); 4.5, 4.6, 4.8, 5.5 updated to the T-018 texts.
+- 2026-12-18 (Testes) · `A-004` / `Q-004` · reminder hint untagged in 0.6.x (8.5, `T-016`) · app tagged `settings_text_notify_hint` in 0.7.0.1; 8.5 reads it by id, green 2x on `T-018_20261217-2344.apk`; `A-004` closed, `Q-004` acknowledged.
+- 2026-12-17 (Testes) · `T-017` / `Q-003` / `A-003` · app 0.6.1.1 scrolls the content to the hint card · passed: 7.3 green 2x on the A25, 2.x/3.x/7.x green 1x; `A-003` closed, `Q-003` acknowledged.
 - 2026-12-17 (Testes) · 4.12 · operator "aprovado" · signed off; `@wip` removed.
 - 2026-12-17 (Testes) · `T-015` · db `F-010` nickname filter · passed: 4.12 new green 2x on `T-014_20261215-0130.apk` (pinned, `APK=<file name>`) and 2x on `T-016`; 4.10 green 1x.
 - 2026-12-17 (Testes) · regression 43 scenarios · operator approved (report publication) · 36 passed, 7 failed on the new Samsung A25 (`T-014`): 7.4, 7.6, 8.1 started offline after a radios scenario (fix: `restoreNetwork` waits for a validated network; green), 4.10 and 7.1 phone network timeouts (4.10 green on re-run), 4.11 Google first-time consent screen (device setup, operator), 7.3 hint card cut above the keyboard (`A-003` → `Q-003`).

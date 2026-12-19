@@ -66,7 +66,7 @@ for (const name of readdirSync(resultsDir)) {
 
 // 2. Privacy gate over every staged text file.
 const env = loadEnv()
-const secrets = [env.supabase?.url, env.supabase?.anonKey, env.qa?.email, env.qa?.password]
+const secrets = [env.supabase?.url, env.supabase?.anonKey, env.qa?.email, env.qa?.password, env.qa?.emailInbox]
   .filter((v) => typeof v === 'string' && v.length >= 6)
 const patterns = [
   [/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, 'e-mail address'],

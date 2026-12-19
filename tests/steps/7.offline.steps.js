@@ -6,7 +6,7 @@ import { GamePage, GAME, HINT_DIALOG } from '../pages/GamePage.js'
 import { ResultPage, RESULT } from '../pages/ResultPage.js'
 import { practiceCandidates } from '../support/practicePack.js'
 import { disableNetwork, restoreNetwork, hasValidatedNetwork } from '../support/device.js'
-import { launchApp } from '../support/appLifecycle.js'
+import { launchApp, killApp } from '../support/appLifecycle.js'
 import { loadEnv } from '../support/loadEnv.js'
 
 const env = loadEnv()
@@ -18,7 +18,7 @@ const result = () => new ResultPage(driver)
 
 When('the device loses its connection and the app is reopened', async () => {
   await disableNetwork(driver)
-  await driver.execute('mobile: terminateApp', { appId: env.app.appPackage })
+  await killApp(driver)
   await launchApp(driver)
 })
 
@@ -71,7 +71,7 @@ const baseLetters = (word) => [...new Set(word.normalize('NFD').replace(/\p{M}/g
 
 When('the device loses its whole network and the app is reopened', async () => {
   await disableNetwork(driver, { radios: true })
-  await driver.execute('mobile: terminateApp', { appId: env.app.appPackage })
+  await killApp(driver)
   await launchApp(driver)
   await offline().waitUntilLoaded()
 })
@@ -112,6 +112,8 @@ async function takeFreeHint(world) {
 }
 
 When('the player uses every free hint', async function () {
+  // Read before any hint: an open hint scrolls the content to the hint card (app T-017).
+  this.category = (await game().textOf(GAME.category)).replace(/^Categoria: /, '')
   this.wordLength = GamePage.hiddenCount(await game().wordDescription())
   this.hintTexts = []
   // Stop on the label "Dica N de N", always on screen. "Sem mais dicas" sits below the hint card and, on a
@@ -130,13 +132,13 @@ When('the player uses every free hint', async function () {
 })
 
 Then('the free hints showed the pack word\'s hints in order and none is left', async function () {
-  const category = (await game().textOf(GAME.category)).replace(/^Categoria: /, '')
-  const words = practiceCandidates(category, this.wordLength, this.hintTexts)
+  const words = practiceCandidates(this.category, this.wordLength, this.hintTexts)
   expect(words.length).toBeGreaterThan(0) // the hints shown are a pack word's hints, in order
   expect(this.hintTexts.length).toBe(words[0].hints.length)
   await game().scrollGameContentUntilVisible(GAME.hintNone)
   expect(await game().textOf(GAME.hintNone)).toBe('Sem mais dicas')
   expect(await game().count(HINT_DIALOG.dialog)).toBe(0)
+  await game().scrollGameContentUntilVisible(GAME.errorsLeft, 'up')
   expect(await game().textOf(GAME.errorsLeft)).toBe('5 erros restantes') // a free hint costs no error
 })
 

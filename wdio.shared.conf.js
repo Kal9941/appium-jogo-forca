@@ -9,7 +9,7 @@ import { artifactBase, captureFailureArtifacts, logClassifiedFailure } from './t
 import { startScenarioEvidence, finishScenarioEvidence } from './tests/support/evidence.js'
 import { resetAppState, launchApp, waitForStartScreen } from './tests/support/appLifecycle.js'
 import { SupabaseService } from './tests/services/SupabaseService.js'
-import { ensureAdbRoot, restoreClock, restoreNetwork } from './tests/support/device.js'
+import { ensureAdbRoot, restoreClock, restoreNetwork, setNotificationPermission } from './tests/support/device.js'
 import {
   selectApk, verifyManifest, installApk, clearAndVerifyData, recordApkUsed,
 } from './tests/support/apk.js'
@@ -85,9 +85,12 @@ export const sharedConfig = {
 
   // State isolation: clean app (fresh guest) per scenario (`R-ISOLATE`).
   // Screen recording + app log start first, so a failure's evidence covers the whole scenario.
-  beforeScenario: async function () {
+  beforeScenario: async function (world) {
     await startScenarioEvidence(driver)
     await resetAppState(driver)
+    // Notification permission granted before launch, so its once-only prompt (app T-016) never blocks a
+    // scenario; `@notify_prompt` starts from the fresh-install state instead (revoked, flags cleared).
+    await setNotificationPermission(driver, !hasTag(world, '@notify_prompt'))
     await launchApp(driver)
     await waitForStartScreen(driver)
   },

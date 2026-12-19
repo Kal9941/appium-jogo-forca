@@ -30,3 +30,22 @@ Feature: Settings
     Given the app is open on the home screen
     And the player opens the settings screen
     Then the settings screen shows the installed app version in four parts
+
+  # T-016: daily-word reminder setting (signed-in accounts only).
+  Scenario: 8.5 A signed-in player turns the word of the day reminder off and on and the choice survives a restart
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    Then the settings screen shows the reminder section with the reminder on
+    When the player toggles the word of the day reminder
+    Then the reminder is off
+    When the app is killed and reopened and the player opens the settings screen
+    Then the reminder is off
+    When the player toggles the word of the day reminder
+    Then the settings screen shows the reminder section with the reminder on
+
+  Scenario: 8.6 A guest sees no reminder section on the settings screen
+    Given the app is open on the home screen
+    When the player opens the settings screen
+    Then the settings screen has no reminder section

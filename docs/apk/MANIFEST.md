@@ -134,3 +134,87 @@
 - Changes since previous APK:
   - (no new commits)
 - SHA-256: 94da288a70837175c3b2f25e8025be9ceed99ff1397e80c04707c209870d8366
+
+## T-017_20261217-2047.apk
+- Commit: fe2baa0+dirty · Built: 2026-12-17 20:47 · Flavor: devDebug · versionName 0.6.1.1 · versionCode 10
+- Requests: T-017
+- Changes since previous APK:
+  - fe2baa0 feat(reminder): daily-word reminder at 9:00 with a Settings toggle (R5-02)
+- SHA-256: a56e84923d1c1cf0226310fc80899ce57510be354aafdd7118dabce20fb27860
+
+## T-018_20261217-2344.apk
+- Commit: 4df7022+dirty · Built: 2026-12-17 23:44 · Flavor: devDebug · versionName 0.7.0.1 · versionCode 11
+- Requests: T-018
+- Changes since previous APK:
+  - 4df7022 fix(game): scroll to the hint card's end when a hint opens (Q-003)
+- SHA-256: 4f1f990e64ab5b859630f298083503e6005ea5c9bc69162a6fafc257cd2e273b
+
+## T-018_20261218-1124.apk
+- Commit: 40a7899+dirty · Built: 2026-12-18 11:24 · Flavor: devDebug · versionName 0.7.0.2 · versionCode 12
+- Requests: T-018
+- Changes since previous APK:
+  - 40a7899 feat(auth): email + password accounts with a 6-digit code (R5-03)
+- SHA-256: 523f17cd4c19919caeb6e498f0f6914683832fd5d48c1ee72e68ad9e76b85f23
+
+## T-018_20261218-1130.apk
+- Commit: 40a7899+dirty · Built: 2026-12-18 11:30 · Flavor: devDebug · versionName 0.7.0.2 · versionCode 12
+- Requests: T-018
+- Changes since previous APK:
+  - (no new commits)
+- SHA-256: 1657190d12bb7928dfa85a1c086f748ef947b0b543b1cb9d7083d316dd4acede
+
+## T-019_20261218-1237.apk
+- Commit: 1948340+dirty · Built: 2026-12-18 12:37 · Flavor: devDebug · versionName 0.7.1.1 · versionCode 13
+- Requests: T-019
+- Changes since previous APK:
+  - 1948340 fix(auth): strong password before the email code (B-010) and a neutral "Entrar" on Home
+- SHA-256: 48fb803ab7dedb21a51d5c76901159a6450962db6b5f39035a88dc993dd5ad3d
+
+## T-020_20261218-1345.apk
+- Commit: 8cd9453+dirty · Built: 2026-12-18 13:45 · Flavor: devDebug · versionName 0.7.2.1 · versionCode 14
+- Requests: T-020
+- Changes since previous APK:
+  - 8cd9453 feat(points): scoring help screen behind a "?" on Points (R5-04)
+- SHA-256: 6fb9f372ad9fdaa8d7aa5e1b6785802dc09312f8a09b6fd374a8192d47808e38
+
+## T-021_20261218-1355.apk
+- Commit: 8cd9453+dirty · Built: 2026-12-18 13:55 · Flavor: devDebug · versionName 0.7.3.1 · versionCode 15
+- Requests: T-021
+- Changes since previous APK:
+  - (no new commits)
+- SHA-256: bdc310c7e0e4b0fd596be9393b481baa8e22d6685f18a39a3f45daa953f58c6a
+
+## T-022_20261218-1441.apk
+- Commit: 5e557b9+dirty · Built: 2026-12-18 14:41 · Flavor: devDebug · versionName 0.7.3.2 · versionCode 16
+- Requests: T-022
+- Changes since previous APK:
+  - 5e557b9 feat(ranking,nickname): monthly ranking with turns and history; nickname change limit (R5-05, R5-06)
+- SHA-256: 045fa39ee32e7246958106ed8d40d4151ea39c5d066e80b6031836664b23caa3
+
+## T-023_20261218-1512.apk
+- Commit: ec92f7a+dirty · Built: 2026-12-18 15:12 · Flavor: devDebug · versionName 0.7.4.1 · versionCode 17
+- Requests: T-023
+- Changes since previous APK:
+  - ec92f7a fix(home): same gap above "Jogar" as between the cards; R6 operator setup and decisions D-47..D-52
+- SHA-256: 49743eb3d6892fcc339b1c59395c5a9a7ae6906dfee236d8105fdbc9b9880eca
+
+## T-024_20261218-1553.apk
+- Commit: ec92f7a+dirty · Built: 2026-12-18 15:54 · Flavor: devDebug · versionName 0.7.4.2 · versionCode 18
+- Requests: T-024
+- Changes since previous APK:
+  - (no new commits)
+- SHA-256: 712479af29963e5aac4a403cf18eb08988ea81a50bafa47994ba58f25117ef52
+
+## T-025_20261218-1615.apk
+- Commit: ec92f7a+dirty · Built: 2026-12-18 16:15 · Flavor: devDebug · versionName 0.7.5.1 · versionCode 19
+- Requests: T-025
+- Changes since previous APK:
+  - (no new commits)
+- SHA-256: 9d713ddbfe06db151a181e34220b908fcede4f30c20caad41de083c5a8904c29
+
+## T-026_20261218-1625.apk
+- Commit: 80fb499+dirty · Built: 2026-12-18 16:25 · Flavor: devDebug · versionName 0.7.6.1 · versionCode 20
+- Requests: T-026
+- Changes since previous APK:
+  - 80fb499 feat(level,layout): monthly level (R5-07), screen-fitted UI scale, portrait only, centred keyboard row
+- SHA-256: da52cba5e4793ae6dbf2ddea07050e1ee6230a043d9eb82f17c68b7418117bb5

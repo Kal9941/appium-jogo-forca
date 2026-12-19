@@ -58,7 +58,7 @@ Feature: Account
     And the player confirms the sign-out
     Then the signed-out notice is shown
     And the home screen shows a guest with 0 points
-    And the home screen offers the Google sign-in
+    And the home screen offers the sign-in
 
   @offline
   Scenario: 4.8 Signing out without a connection keeps the account
@@ -119,3 +119,67 @@ Feature: Account
     When the player submits a free ordinary nickname with dots
     Then the nickname saved notice is shown
     And the settings screen shows the new nickname
+
+  # T-018 item 1: email accounts, guest UI and local form errors only (nothing reaches the server).
+  Scenario: 4.13 A guest opens the email screen from the login dialog and gets the local form errors
+    Given the app is open on the home screen
+    When the guest taps the word of the day card
+    Then the login dialog offers Google, email and not now
+    When the guest chooses to sign in with email
+    Then the email screen opens on the create account tab with the password hidden
+    When the guest shows the password
+    Then the password is visible
+    When the guest tries to create an account with an invalid email and a short password
+    Then the email screen shows only the invalid email error
+    When the guest fixes the email and tries again with the short password
+    Then the email screen shows only the short password error
+    When the guest goes back from the email screen
+    Then the guest home screen is unchanged with no notice
+
+  Scenario: 4.14 A guest opens the email screen from the settings screen and goes back
+    Given the app is open on the home screen
+    And the player opens the settings screen
+    Then the settings screen offers the email sign-in under Google
+    When the guest opens the email sign-in from the settings screen
+    Then the email screen opens on the create account tab with the password hidden
+    When the guest goes back from the email screen
+    Then the settings screen still shows the guest account section with no notice
+
+  # T-020: one free nickname change, then paid. `qa_reset_player` restores the free change (db S-005).
+  Scenario: 4.15 The free nickname change is announced, spent on a new name and then the change is paid
+    Given the QA account has 99 points
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player opens the nickname dialog from the settings screen
+    Then the nickname dialog announces the free change
+    When the player submits a free nickname
+    Then the nickname saved notice is shown
+    And the settings screen shows the new nickname
+    When the player opens the nickname change from the settings screen with no free change left
+    Then the paid nickname dialog explains the change is paid
+    When the player chooses to see the store
+    Then the paid change coming soon notice is shown
+    And the settings screen shows the new nickname
+
+  Scenario: 4.16 With no free change left the nickname change opens the paid dialog and not now keeps the name
+    Given the QA account has 99 points
+    And the QA account has no free nickname change left
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    And the player opens the settings screen
+    When the player opens the nickname change from the settings screen with no free change left
+    Then the paid nickname dialog explains the change is paid
+    When the player chooses not now in the paid nickname dialog
+    Then the paid nickname dialog is closed and the nickname is unchanged
+
+  Scenario: 4.17 The first nickname choice from the home screen shows no free change note and saves the name
+    Given the QA account has 99 points
+    And the QA account has no nickname
+    And the app is launched with the QA login
+    And the home screen shows the QA account's level and 99 points
+    When the player opens the first nickname choice from the home screen
+    Then the nickname dialog asks for a first nickname without the free change note
+    When the player submits a free nickname
+    Then the nickname saved notice is shown
+    And the home screen says the player plays with the new nickname

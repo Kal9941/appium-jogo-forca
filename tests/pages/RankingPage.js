@@ -8,7 +8,7 @@ export const RANKING = {
   title: 'ranking_text_title',
   tabDaily: 'ranking_tab_daily',
   tabWeekly: 'ranking_tab_weekly', // R4-01, `T-013`
-  tabOverall: 'ranking_tab_overall',
+  tabMonthly: 'ranking_tab_monthly', // R5-06, `T-021` (replaced `ranking_tab_overall`)
   caption: 'ranking_text_caption',
   list: 'ranking_list',
   row: (n) => `ranking_row_${n}`,
@@ -20,6 +20,21 @@ export const RANKING = {
   meName: 'ranking_text_me_name',
   meDetail: 'ranking_text_me_detail',
   meNickname: 'ranking_button_me_nickname',
+  history: 'ranking_button_history', // "Meu histórico" (R5-06)
+}
+
+// "Meu histórico" bottom sheet (R5-06, `T-021`; app §10.11).
+export const HISTORY = {
+  sheet: 'history_sheet',
+  title: 'history_text_title',
+  loading: 'history_loading',
+  retry: 'history_button_retry',
+  best: 'history_card_best',
+  bestText: 'history_text_best',
+  caption: 'history_text_caption',
+  list: 'history_list',
+  row: (n) => `history_row_${n}`,
+  empty: 'history_text_empty',
 }
 
 export const LOGIN_DIALOG = {

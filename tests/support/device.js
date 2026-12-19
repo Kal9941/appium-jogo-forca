@@ -101,6 +101,29 @@ export async function restoreNetwork(driver) {
 }
 
 // versionName of the installed app (`dumpsys package`).
+// Android 13+ notification permission of the app under test (app `T-016`, 0.6.0.1+): set before every launch
+// (`beforeScenario`) so the once-only system prompt never blocks a scenario that is not about it. `granted:
+// false` also clears the user-set/user-fixed flags, so the app may ask again (fresh-install state). An older
+// APK does not declare the permission: `pm` refuses and the call is a no-op.
+const NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS'
+export async function setNotificationPermission(driver, granted) {
+  try {
+    if (granted) {
+      await shell(driver, 'pm', ['grant', env.app.appPackage, NOTIFICATIONS])
+    } else {
+      await shell(driver, 'pm', ['revoke', env.app.appPackage, NOTIFICATIONS])
+      await shell(driver, 'pm', ['clear-permission-flags', env.app.appPackage, NOTIFICATIONS, 'user-set', 'user-fixed'])
+    }
+  } catch (err) {
+    if (!/not a changeable permission|has not requested permission|Unknown permission/i.test(err.message)) throw err
+  }
+}
+
+export async function notificationPermissionGranted(driver) {
+  const out = String(await shell(driver, 'dumpsys', ['package', env.app.appPackage]))
+  return new RegExp(`${NOTIFICATIONS}: granted=true`).test(out)
+}
+
 export async function installedVersion(driver) {
   const output = String(await shell(driver, 'dumpsys', ['package', env.app.appPackage]))
   return /versionName=(\S+)/.exec(output)?.[1] ?? null

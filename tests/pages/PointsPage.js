@@ -3,6 +3,7 @@ import { BasePage } from './BasePage.js'
 
 export const POINTS = {
   back: 'points_button_back',
+  help: 'points_button_help', // "?" → scoring help (R5-04, `T-019`)
   title: 'points_text_title',
   progressCard: 'points_card_progress',
   level: 'points_text_level',

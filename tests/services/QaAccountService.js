@@ -65,6 +65,23 @@ export const QaAccountService = {
     return result.body
   },
 
+  // Sets the QA account's free nickname changes left (db `qa_set_nickname_changes`, S-005; 0–100) → the new
+  // value. `qa_reset_player` already restores 1.
+  async setNicknameChanges(left) {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/qa_set_nickname_changes', { body: { p_left: left }, token })
+    if (result.status !== 200) throw new Error(`rpc_error: qa_set_nickname_changes answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
+  // Clears the QA account's nickname (db `qa_clear_nickname`, S-006): the next `set_nickname` is a free first
+  // choice. The scenario that clears it saves a new one before it ends.
+  async clearNickname() {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/qa_clear_nickname', { body: {}, token })
+    if (result.status !== 200 && result.status !== 204) throw new Error(`rpc_error: qa_clear_nickname answered ${result.status} ${JSON.stringify(result.body)}`)
+  },
+
   // Today's word of the day for the QA account (db `daily_status`, F-006) → `{ state, errorsLeft, won, … }`.
   async dailyStatus() {
     const token = await this.signIn()
@@ -74,6 +91,14 @@ export const QaAccountService = {
   },
 
   // Ranking as the QA account sees it (db `get_ranking`): `{ rows, me }`, `kind` = daily | weekly | overall.
+  // Own closed periods for a ranking tab (db `ranking_history`, F-012) → `{ rows: [...], best }`.
+  async rankingHistory(period) {
+    const token = await this.signIn()
+    const result = await call('/rest/v1/rpc/ranking_history', { body: { p_period: period }, token })
+    if (result.status !== 200) throw new Error(`rpc_error: ranking_history answered ${result.status} ${JSON.stringify(result.body)}`)
+    return result.body
+  },
+
   async ranking(kind) {
     const token = await this.signIn()
     const result = await call('/rest/v1/rpc/get_ranking', { body: { p_kind: kind, p_limit: 50 }, token })

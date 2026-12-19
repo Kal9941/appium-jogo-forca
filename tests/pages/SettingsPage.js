@@ -19,6 +19,12 @@ export const SETTINGS = {
   accountState: 'settings_text_account_state',
   logout: 'settings_button_logout',
   version: 'settings_text_version',
+  // Daily-word reminder (app T-016, signed-in accounts only); the row carries `checked`, like the dark row.
+  sectionNotify: 'settings_text_section_notify',
+  notifyRow: 'settings_row_notify',
+  notifyText: 'settings_text_notify',
+  notifySwitch: 'settings_switch_notify',
+  notifyHint: 'settings_text_notify_hint',
 }
 
 export class SettingsPage extends BasePage {
@@ -31,5 +37,14 @@ export class SettingsPage extends BasePage {
   // `checkable`/`checked`, the switch always `checked="false"`); app inventory §10.9 confirms it (`Q-002`).
   async darkChecked() {
     return (await this.attribute(SETTINGS.darkRow, 'checked')) === 'true'
+  }
+
+  async notifyChecked() {
+    return (await this.attribute(SETTINGS.notifyRow, 'checked')) === 'true'
+  }
+
+  // The reminder's second line ("Todo dia às 9h…" / "Desligado"), tagged since 0.7.0.1 (`Q-004`).
+  async notifyHint() {
+    return this.textOf(SETTINGS.notifyHint)
   }
 }

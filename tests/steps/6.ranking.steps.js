@@ -1,16 +1,26 @@
 import { Given, When, Then } from '@wdio/cucumber-framework'
 import { expect, driver } from '@wdio/globals'
 import { HomePage, HOME } from '../pages/HomePage.js'
-import { RankingPage, RANKING, LOGIN_DIALOG } from '../pages/RankingPage.js'
+import { RankingPage, RANKING, LOGIN_DIALOG, HISTORY } from '../pages/RankingPage.js'
 import { QaAccountService } from '../services/QaAccountService.js'
 import { freeNickname } from './4.account.steps.js'
 
 const ranking = () => new RankingPage(driver)
 const home = () => new HomePage(driver)
 
-const DAILY_CAPTION = 'Palavra de hoje: quem acertou, depois menos erros, menos dicas e quem terminou antes. Zera à meia-noite.'
-const WEEKLY_CAPTION = 'Pontos ganhos nesta semana, palavra do dia e bônus de sequência incluídos. Termina domingo às 23:59 e zera na segunda.'
-const OVERALL_CAPTION = 'Pontos acumulados de todas as partidas, palavra do dia incluída.'
+// R5-06 (`T-021`): every tab is points; captions name Brasília time (app §10.11).
+const BRT = 'America/Sao_Paulo'
+const monthName = (date = new Date()) => new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: BRT }).format(date)
+const CAPTION = {
+  daily: () => 'Pontos de todas as palavras de hoje, palavra do dia (×2) incluída. Zera à meia-noite, horário de Brasília (UTC−3).',
+  weekly: () => 'Pontos ganhos nesta semana, palavra do dia e bônus de sequência incluídos. Zera na segunda às 00:00, horário de Brasília (UTC−3).',
+  monthly: () => `Pontos ganhos em ${monthName()}, palavra do dia e bônus de sequência incluídos. Zera no dia 1º às 00:00, horário de Brasília (UTC−3).`,
+}
+const EMPTY = { daily: 'Ninguém pontuou hoje ainda.', weekly: 'Ninguém pontuou nesta semana ainda.', monthly: 'Ninguém pontuou neste mês ainda.' }
+const TAB = { daily: RANKING.tabDaily, weekly: RANKING.tabWeekly, monthly: RANKING.tabMonthly }
+const TAB_LABEL = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal' }
+// pt-BR thousands ("1.240 pts"), as the app writes it.
+const pts = (n) => `${n.toLocaleString('pt-BR')} pts`
 
 // Waits until `tab` is the selected one and its first load is over.
 async function waitForTab(tab) {
@@ -20,16 +30,43 @@ async function waitForTab(tab) {
   await ranking().waitForGone(RANKING.loading, 20000)
 }
 
+// Only `kind` is selected among the three tabs.
+async function expectSelected(kind) {
+  for (const [k, tab] of Object.entries(TAB)) expect(await ranking().selected(tab)).toBe(k === kind)
+}
+
+// Rows XOR empty text, matching the db for the QA account right now; the first row reads "N pts".
+async function expectListMatchesServer(kind, server) {
+  if (server.rows.length === 0) {
+    expect(await ranking().labelOf(RANKING.empty)).toBe(EMPTY[kind])
+    expect(await ranking().count(RANKING.row(1))).toBe(0)
+  } else {
+    expect(await ranking().count(RANKING.empty)).toBe(0)
+    expect(await ranking().textOf('ranking_text_detail_1')).toBe(pts(server.rows[0].totalPoints))
+  }
+}
+
+async function expectOwnRowRanked(kind, nickname) {
+  const server = await QaAccountService.ranking(kind)
+  expect(server.me.nickname).toBe(nickname)
+  expect(typeof server.me.position).toBe('number')
+  expect(await ranking().labelOf(RANKING.caption)).toBe(CAPTION[kind]())
+  expect(await ranking().labelOf(RANKING.mePosition)).toContain(String(server.me.position))
+  expect(await ranking().labelOf(RANKING.meName)).toBe(`${nickname} (você)`)
+  expect(await ranking().labelOf(RANKING.meDetail)).toBe(pts(server.me.totalPoints))
+}
+
 // ---- shared
 
-// Own state arranged through the db (`[R-DATA]`): points reset and a fresh nickname, so the ranking never
-// opens the nickname dialog and never depends on another scenario's writes.
-Given('the QA account has {int} points and a nickname', async function (points) {
+// Own state arranged through the db (`[R-DATA]`): points reset, a fresh nickname (the reset restores the free
+// change, db S-005) and won daily games on the last 2 days (`qa_seed_streak`, S-003), so the account is
+// ranked this week and this month but has not scored today.
+Given('the QA account has {int} points, a nickname and won the word of the day on the last 2 days', async function (points) {
   const reset = await QaAccountService.resetPlayer(points)
   expect(reset.totalPoints).toBe(points)
   this.nickname = freeNickname()
-  const saved = await QaAccountService.setNickname(this.nickname)
-  expect(saved.nickname).toBe(this.nickname)
+  expect((await QaAccountService.setNickname(this.nickname)).nickname).toBe(this.nickname)
+  await QaAccountService.seedStreak(2)
   this.qaPoints = points
 })
 
@@ -39,55 +76,45 @@ When('the player opens the ranking', async () => {
   await ranking().waitUntilLoaded()
 })
 
-When('the player switches to the overall ranking', async () => {
-  await ranking().tap(RANKING.tabOverall)
-  await waitForTab(RANKING.tabOverall)
+When('the player switches to the monthly ranking', async () => {
+  await ranking().tap(RANKING.tabMonthly)
+  await waitForTab(RANKING.tabMonthly)
 })
 
-// ---- 6.1 A signed-in account sees the daily and the overall ranking with its own row
+When('the player switches to the weekly ranking', async () => {
+  await ranking().tap(RANKING.tabWeekly)
+  await waitForTab(RANKING.tabWeekly)
+})
 
-Then('the daily ranking shows its caption, its list or empty text and the own row without a daily win', async () => {
+// ---- 6.1 A signed-in account sees the daily and the monthly ranking with its own row
+
+Then('the daily ranking shows its caption, its points rows or empty text and the own row not scored today', async () => {
   expect(await ranking().textOf(RANKING.title)).toBe('Ranking')
-  expect(await ranking().selected(RANKING.tabDaily)).toBe(true)
-  expect(await ranking().selected(RANKING.tabOverall)).toBe(false)
-  expect(await ranking().labelOf(RANKING.caption)).toBe(DAILY_CAPTION)
-  // Empty text XOR rows, matching what the db returns for the QA account right now.
+  await expectSelected('daily')
+  expect(await ranking().labelOf(RANKING.caption)).toBe(CAPTION.daily())
   const server = await QaAccountService.ranking('daily')
-  if (server.rows.length === 0) {
-    expect(await ranking().labelOf(RANKING.empty)).toBe('Ninguém acertou a palavra de hoje ainda.')
-    expect(await ranking().count(RANKING.row(1))).toBe(0)
-  } else {
-    expect(await ranking().count(RANKING.row(1))).toBe(1)
-    expect(await ranking().count(RANKING.empty)).toBe(0)
-  }
-  // `qa_reset_player` deleted the QA games: no daily win, so no position.
+  await expectListMatchesServer('daily', server)
+  // The seeded wins are yesterday and before: nothing today, so no position.
   expect(server.me.position ?? null).toBe(null)
   expect(await ranking().count(RANKING.me)).toBe(1)
   expect(await ranking().labelOf(RANKING.meDetail)).toBe('Você ainda não pontuou hoje')
   expect(await ranking().count(RANKING.mePosition)).toBe(0)
 })
 
-Then('the overall ranking shows the own row with its position, nickname and {int} points', async function (points) {
-  expect(await ranking().selected(RANKING.tabOverall)).toBe(true)
-  expect(await ranking().selected(RANKING.tabDaily)).toBe(false)
-  expect(await ranking().labelOf(RANKING.caption)).toBe(OVERALL_CAPTION)
-  const server = await QaAccountService.ranking('overall')
-  expect(server.me.nickname).toBe(this.nickname)
-  expect(server.me.totalPoints).toBe(points)
-  expect(typeof server.me.position).toBe('number')
-  expect(await ranking().labelOf(RANKING.mePosition)).toContain(String(server.me.position))
-  expect(await ranking().labelOf(RANKING.meName)).toBe(`${this.nickname} (você)`)
-  expect(await ranking().labelOf(RANKING.meDetail)).toBe(`${points} pts`)
+Then('the monthly ranking shows its caption and the own row with its position, nickname and points', async function () {
+  await expectSelected('monthly')
+  await expectListMatchesServer('monthly', await QaAccountService.ranking('monthly'))
+  await expectOwnRowRanked('monthly', this.nickname)
 })
 
 // ---- 6.2 Switching the ranking tabs quickly ends on the last tab tapped with its content
 
-When('the player switches the ranking tabs quickly several times ending on the overall tab', async () => {
+When('the player switches the ranking tabs quickly several times ending on the monthly tab', async () => {
   // No wait between taps on purpose: the app must settle on the last tab tapped, never stuck loading.
-  for (const tab of [RANKING.tabOverall, RANKING.tabDaily, RANKING.tabOverall, RANKING.tabDaily, RANKING.tabOverall]) {
+  for (const tab of [RANKING.tabMonthly, RANKING.tabDaily, RANKING.tabWeekly, RANKING.tabDaily, RANKING.tabMonthly]) {
     await ranking().tap(tab)
   }
-  await waitForTab(RANKING.tabOverall)
+  await waitForTab(RANKING.tabMonthly)
   expect(await ranking().count(RANKING.loading)).toBe(0)
 })
 
@@ -101,7 +128,8 @@ When('the guest taps the ranking button', async () => {
 
 Then('the login dialog invites the guest to sign in for the word of the day', async () => {
   expect(await home().textOf(LOGIN_DIALOG.title)).toBe('Entre para jogar a palavra do dia')
-  expect(await home().textOf(LOGIN_DIALOG.body)).toBe('Com a conta Google seu progresso fica salvo e você entra no ranking com um apelido. Seu nome nunca aparece.')
+  // 0.7.0.1 (`T-018`): the body no longer names Google — email accounts exist too.
+  expect(await home().textOf(LOGIN_DIALOG.body)).toBe('Com uma conta seu progresso fica salvo e você entra no ranking com um apelido. Seu nome nunca aparece.')
   expect(await home().labelOf(LOGIN_DIALOG.confirm)).toBe('Entrar com Google')
   expect(await home().labelOf(LOGIN_DIALOG.cancel)).toBe('Agora não')
   expect(await home().count(RANKING.title)).toBe(0)
@@ -120,55 +148,98 @@ Then('the login dialog is closed and the guest stays on the home screen', async 
   expect(await home().textOf(HOME.guest)).toBe('Jogando como convidado')
 })
 
-// ---- 6.4 The weekly ranking sits between the daily and the overall tabs and survives a rotation (`T-013`)
+// ---- 6.4 The weekly ranking sits between the daily and the monthly tabs and survives a rotation
 
-Then('the ranking tabs are daily, weekly and overall in this order', async () => {
+Then('the ranking tabs are daily, weekly and monthly in this order', async () => {
   const left = async (tab) => RankingPage.bounds(await ranking().attribute(tab, 'bounds')).l
-  const [daily, weekly, overall] = [await left(RANKING.tabDaily), await left(RANKING.tabWeekly), await left(RANKING.tabOverall)]
+  const [daily, weekly, monthly] = [await left(RANKING.tabDaily), await left(RANKING.tabWeekly), await left(RANKING.tabMonthly)]
   expect(daily).toBeLessThan(weekly)
-  expect(weekly).toBeLessThan(overall)
-  expect(await ranking().labelOf(RANKING.tabWeekly)).toBe('Semanal')
+  expect(weekly).toBeLessThan(monthly)
+  for (const [k, tab] of Object.entries(TAB)) expect(await ranking().labelOf(tab)).toBe(TAB_LABEL[k])
+  expect(await ranking().count('ranking_tab_overall')).toBe(0)
 })
 
-When('the player switches to the weekly ranking', async () => {
-  await ranking().tap(RANKING.tabWeekly)
-  await waitForTab(RANKING.tabWeekly)
+Then('the weekly ranking shows its caption and the own row with its position, nickname and points', async function () {
+  await expectSelected('weekly')
+  await expectListMatchesServer('weekly', await QaAccountService.ranking('weekly'))
+  await expectOwnRowRanked('weekly', this.nickname)
 })
 
-Then('the weekly ranking shows its caption, its list or empty text and the own row without points this week', async () => {
-  expect(await ranking().selected(RANKING.tabDaily)).toBe(false)
-  expect(await ranking().selected(RANKING.tabOverall)).toBe(false)
-  expect(await ranking().labelOf(RANKING.caption)).toBe(WEEKLY_CAPTION)
-  const server = await QaAccountService.ranking('weekly')
-  if (server.rows.length === 0) {
-    expect(await ranking().labelOf(RANKING.empty)).toBe('Ninguém pontuou nesta semana ainda.')
-    expect(await ranking().count(RANKING.row(1))).toBe(0)
-  } else {
-    expect(await ranking().count(RANKING.row(1))).toBe(1)
-    expect(await ranking().count(RANKING.empty)).toBe(0)
+// Portrait only on phones since 0.7.4.2 (D-53, `T-024`): Appium's `setOrientation` is refused ("locked
+// programmatically"), so the phone is turned the way a user would — system rotation forced to landscape
+// (`user_rotation 1`, auto-rotate off) — and restored in `finally` to what it was before.
+const shell = (command, args) => driver.execute('mobile: shell', { command, args })
+When('the device is turned to landscape and back', async function () {
+  const before = {
+    auto: String(await shell('settings', ['get', 'system', 'accelerometer_rotation'])).trim(),
+    user: String(await shell('settings', ['get', 'system', 'user_rotation'])).trim(),
   }
-  // `qa_reset_player` deleted the QA games: no points this week, so no position.
-  expect(server.me.position ?? null).toBe(null)
-  expect(await ranking().count(RANKING.me)).toBe(1)
-  expect(await ranking().labelOf(RANKING.meDetail)).toBe('Você ainda não pontuou nesta semana.')
-  expect(await ranking().count(RANKING.mePosition)).toBe(0)
-})
-
-When('the device is rotated to landscape and back', async () => {
   try {
-    await driver.setOrientation('LANDSCAPE')
-    await driver.waitUntil(async () => (await driver.getOrientation()) === 'LANDSCAPE', { timeout: 10000, interval: 300 })
+    await shell('settings', ['put', 'system', 'accelerometer_rotation', '0'])
+    await shell('settings', ['put', 'system', 'user_rotation', '1'])
+    await driver.pause(2000) // the system applies the rotation asynchronously; fixed settle, nothing to poll on
     await ranking().waitForVisible(RANKING.title)
-    expect(await ranking().selected(RANKING.tabWeekly)).toBe(true)
+    const { width, height } = await driver.getWindowRect()
+    this.turnedWindow = { width, height }
   } finally {
-    await driver.setOrientation('PORTRAIT')
+    await shell('settings', ['put', 'system', 'user_rotation', before.user === 'null' ? '0' : before.user])
+    await shell('settings', ['put', 'system', 'accelerometer_rotation', before.auto === 'null' ? '0' : before.auto])
   }
-  await driver.waitUntil(async () => (await driver.getOrientation()) === 'PORTRAIT', { timeout: 10000, interval: 300 })
 })
 
-Then('the weekly ranking is still the selected tab', async () => {
+Then('the app stayed in portrait with the weekly ranking still selected', async function () {
+  // While the device was asked to be landscape, the app window stayed taller than wide.
+  expect(this.turnedWindow.height).toBeGreaterThan(this.turnedWindow.width)
   await ranking().waitForVisible(RANKING.title)
   await ranking().waitForGone(RANKING.loading, 20000)
   expect(await ranking().selected(RANKING.tabWeekly)).toBe(true)
-  expect(await ranking().labelOf(RANKING.caption)).toBe(WEEKLY_CAPTION)
+  expect(await ranking().labelOf(RANKING.caption)).toBe(CAPTION.weekly())
+})
+
+// ---- 6.5 The own history sheet of each tab (T-021 item 2)
+
+const HISTORY_CAPTION = {
+  daily: 'Seus últimos 30 dias. Os dias em que você não jogou não aparecem.',
+  monthly: 'Seus últimos 12 meses. Os meses em que você não jogou não aparecem.',
+}
+const HISTORY_EMPTY = 'Ainda não há histórico aqui. Ele começa na próxima virada do ranking.'
+
+When('the player opens the own history', async () => {
+  await ranking().scrollUntilVisible(RANKING.history)
+  expect(await ranking().labelOf(RANKING.history)).toBe('Meu histórico')
+  await ranking().tap(RANKING.history)
+  await ranking().waitForVisible(HISTORY.title, 15000)
+  await ranking().waitForGone(HISTORY.loading, 20000)
+})
+
+async function expectHistory(kind) {
+  expect(await ranking().textOf(HISTORY.title)).toBe(`Meu histórico · ${TAB_LABEL[kind]}`)
+  const server = await QaAccountService.rankingHistory(kind)
+  if (server.rows.length === 0) {
+    // No closed period yet for this account (the first turn is the daily of 2026-12-18, closed at midnight BRT).
+    expect(await ranking().textOf(HISTORY.empty)).toBe(HISTORY_EMPTY)
+    expect(await ranking().count(HISTORY.best)).toBe(0)
+    expect(await ranking().count(HISTORY.row(1))).toBe(0)
+  } else {
+    expect(await ranking().count(HISTORY.empty)).toBe(0)
+    expect(await ranking().textOf(HISTORY.caption)).toBe(HISTORY_CAPTION[kind])
+    expect(await ranking().count(HISTORY.best)).toBe(1)
+    // Newest first: row 1 carries the newest period's position and points (`content-desc` "<label>, Nº, N pts").
+    const first = server.rows[0]
+    const desc = await ranking().attribute(HISTORY.row(1), 'content-desc')
+    expect(desc).toContain(`, ${first.position}º, ${pts(first.points)}`)
+  }
+}
+
+Then('the history sheet of the daily tab matches the account\'s closed periods', async () => {
+  await expectHistory('daily')
+})
+
+Then('the history sheet of the monthly tab matches the account\'s closed periods', async () => {
+  await expectHistory('monthly')
+})
+
+When('the player closes the history sheet', async () => {
+  await driver.back()
+  await ranking().waitForGone(HISTORY.title)
 })

@@ -39,6 +39,17 @@ export class BasePage {
     return (await this.waitForVisible(tag)).getAttribute(name)
   }
 
+  // Spoken description of an icon button: Compose puts `contentDescription` on the icon INSIDE the tagged
+  // button, so read the button's own `content-desc` or else its first described child — by id, no XPath.
+  async descriptionOf(tag) {
+    const own = await this.attribute(tag, 'content-desc')
+    if (own) return own
+    const icon = await this.driver.$(
+      `android=new UiSelector().resourceId("${tag}").childSelector(new UiSelector().descriptionMatches(".+"))`)
+    await icon.waitForExist({ timeout: 5000 })
+    return icon.getAttribute('content-desc')
+  }
+
   async isEnabled(tag) { return (await this.attribute(tag, 'enabled')) === 'true' }
 
   // "[l,t][r,b]" → { l, t, r, b }.

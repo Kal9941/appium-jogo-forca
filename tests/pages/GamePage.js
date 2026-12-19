@@ -92,24 +92,23 @@ export class GamePage extends BasePage {
 
   async tapBack() { await this.tap(GAME.back) }
 
-  // The game content (category → hint card) scrolls above the keyboard; on a short screen the end of the
-  // hint card ("Sem mais dicas") is below its fold (Samsung A25, 2026-12-17). The gesture area is bounded
-  // by tagged elements, so it never lands on the keyboard (a swipe there could press a key).
-  async scrollGameContentUntilVisible(tag, maxSwipes = 4) {
+  // The game content (category → hint card) scrolls above the keyboard. On a short screen (Samsung A25,
+  // 2026-12-17) an open hint scrolls it to the end of the hint card (app `T-017`), so the category and the
+  // errors left can be above the fold. The gesture runs on the hint card, always visible once a hint is
+  // open, so it never lands on the keyboard (a swipe there could press a key).
+  async scrollGameContentUntilVisible(tag, direction = 'down', maxSwipes = 4) {
     for (let i = 0; i <= maxSwipes; i++) {
       for (const el of await this.driver.$$(BasePage.selector(tag))) {
         if (await el.isDisplayed()) return el
       }
-      const top = await (await this.driver.$(BasePage.selector(GAME.category))).getLocation()
       const card = await this.driver.$(BasePage.selector(GAME.hintCard))
-      const { y } = await card.getLocation()
-      const { height } = await card.getSize()
-      const { width } = await this.driver.getWindowSize()
+      const { x, y } = await card.getLocation()
+      const { width, height } = await card.getSize()
       await this.driver.execute('mobile: scrollGesture', {
-        left: Math.round(width * 0.1), top: Math.round(top.y), width: Math.round(width * 0.8),
-        height: Math.round(y + height - top.y), direction: 'down', percent: 0.8,
+        left: Math.round(x), top: Math.round(y), width: Math.round(width), height: Math.round(height),
+        direction, percent: 0.8,
       })
     }
-    throw new Error(`element ("${tag}") still not displayed after ${maxSwipes} scrolls of the game content`)
+    throw new Error(`element ("${tag}") still not displayed after ${maxSwipes} ${direction} scrolls of the game content`)
   }
 }

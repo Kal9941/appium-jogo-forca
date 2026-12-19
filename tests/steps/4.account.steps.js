@@ -8,8 +8,10 @@ import { QaAccountService, qaCredentials } from '../services/QaAccountService.js
 import { launchWithExtras } from '../support/appLifecycle.js'
 import { PointsPage } from '../pages/PointsPage.js'
 import { SettingsPage, SETTINGS } from '../pages/SettingsPage.js'
-import { NicknameDialog, NICKNAME } from '../pages/NicknameDialog.js'
+import { NicknameDialog, NICKNAME, NICKNAME_PAID } from '../pages/NicknameDialog.js'
 import { disableNetwork } from '../support/device.js'
+import { EmailPage, EMAIL } from '../pages/EmailPage.js'
+import { LOGIN_DIALOG } from '../pages/RankingPage.js'
 
 const home = () => new HomePage(driver)
 const game = () => new GamePage(driver)
@@ -30,7 +32,9 @@ const REMOVED = {
   pointsCard: 'points_card_account',
   pointsLogout: 'points_button_logout',
 }
-const HOME_GOOGLE = 'home_button_google'
+// Guest sign-in on Home: "Entrar" → login dialog (Google · email · Agora não). Was `home_button_google`
+// ("Entrar com Google", straight to the Google sheet) until app 0.7.0.2 (`T-018` update).
+const HOME_LOGIN = 'home_button_login'
 const LOGOUT = {
   dialog: 'logout_dialog',
   title: 'logout_text_title',
@@ -41,10 +45,18 @@ const LOGOUT = {
 
 // Notices sit on a container; the text lives in a child TextView (same as buttons). They last ~3.5 s:
 // wait right after the action; persistent state is asserted in the following steps (`[R-AFP]`).
+// The notice lives 3.5 s. Right after a dialog and the keyboard close, UiAutomator2 waits for the UI to go
+// idle (up to 10 s by default) before each lookup and can miss it (4.10, A25, 2026-12-18): poll it with the
+// idle wait off, then restore the default.
 async function noticeText(tag) {
   const page = new BasePage(driver)
-  await page.waitForVisible(tag, 20000)
-  return page.labelOf(tag)
+  await driver.updateSettings({ waitForIdleTimeout: 0 })
+  try {
+    await page.waitForVisible(tag, 20000)
+    return await page.labelOf(tag)
+  } finally {
+    await driver.updateSettings({ waitForIdleTimeout: 10000 })
+  }
 }
 
 // Level the db assigns to a points total (`level_config`, highest `min_points` reached).
@@ -134,7 +146,7 @@ Then('the home screen shows no account footer and no Google button', async () =>
   expect(await home().count(HOME.pointsButton)).toBe(1) // sentinel: the lower part of Home is in the tree
   expect(await home().count(HOME.guest)).toBe(0)
   expect(await home().count(REMOVED.homeAccount)).toBe(0)
-  expect(await home().count(HOME_GOOGLE)).toBe(0)
+  expect(await home().count(HOME_LOGIN)).toBe(0)
 })
 
 Then('the points screen shows no account card and no sign-out button', async () => {
@@ -146,10 +158,14 @@ Then('the points screen shows no account card and no sign-out button', async () 
   expect(await points.count(REMOVED.pointsLogout)).toBe(0)
 })
 
-Then('the settings screen shows the signed-in account and the sign-out button', async () => {
+// The account line names how the account signs in (app 0.7.0.1, `T-018`): the dev QA login is an email +
+// password account → "Conta com email"; a Google sign-in (4.11) → "Conta Google conectada".
+const accountStateText = (world) => (world.accountProvider === 'google' ? 'Conta Google conectada' : 'Conta com email')
+
+Then('the settings screen shows the signed-in account and the sign-out button', async function () {
   const settings = new SettingsPage(driver)
   expect(await settings.count(SETTINGS.account)).toBe(1)
-  expect(await settings.textOf(SETTINGS.accountState)).toBe('Conta Google conectada')
+  expect(await settings.textOf(SETTINGS.accountState)).toBe(accountStateText(this))
   expect(await settings.labelOf(SETTINGS.logout)).toBe('Sair da conta')
   expect(await settings.count(SETTINGS.guest)).toBe(0)
   expect(await settings.count(SETTINGS.google)).toBe(0)
@@ -167,7 +183,7 @@ When('the player taps the sign-out button', async () => {
 Then('the sign-out dialog asks to confirm', async () => {
   const page = new BasePage(driver)
   expect(await page.textOf(LOGOUT.title)).toBe('Sair da conta?')
-  expect(await page.textOf(LOGOUT.body)).toBe('Você volta a jogar como um convidado novo. Seu progresso continua salvo na conta Google.')
+  expect(await page.textOf(LOGOUT.body)).toBe('Você volta a jogar como um convidado novo. Seu progresso continua salvo na sua conta.')
   expect(await page.labelOf(LOGOUT.confirm)).toBe('Sair')
   expect(await page.labelOf(LOGOUT.cancel)).toBe('Ficar')
 })
@@ -180,12 +196,12 @@ When('the player confirms the sign-out', async () => {
   await new BasePage(driver).tap(LOGOUT.confirm)
 })
 
-Then('the sign-out dialog is closed and the account is still signed in', async () => {
+Then('the sign-out dialog is closed and the account is still signed in', async function () {
   const settings = new SettingsPage(driver)
   await settings.waitForGone(LOGOUT.title)
   expect(await settings.count(LOGOUT.title)).toBe(0)
   expect(await settings.textOf(SETTINGS.title)).toBe('Configurações')
-  expect(await settings.textOf(SETTINGS.accountState)).toBe('Conta Google conectada')
+  expect(await settings.textOf(SETTINGS.accountState)).toBe(accountStateText(this))
   // After a failed sign-out the button leaves its loading state and recomposes: read its label once it
   // settles (`R-WAIT`, explicit exit condition), then assert.
   let label = ''
@@ -200,9 +216,16 @@ Then('the signed-out notice is shown', async () => {
   expect(await noticeText(NOTICE_SUCCESS)).toBe('Você saiu da conta.')
 })
 
-Then('the home screen offers the Google sign-in', async () => {
-  expect(await home().labelOf(HOME_GOOGLE)).toBe('Entrar com Google')
+Then('the home screen offers the sign-in', async () => {
+  expect(await home().labelOf(HOME_LOGIN)).toBe('Entrar')
 })
+
+// Home "Entrar" → login dialog → "Entrar com Google" (opens the Google sheet).
+async function openLoginDialogFromHome() {
+  await home().scrollUntilVisible(HOME_LOGIN)
+  await home().tap(HOME_LOGIN)
+  await home().waitForVisible(LOGIN_DIALOG.title)
+}
 
 When('the device loses its connection', async () => {
   await disableNetwork(driver)
@@ -245,7 +268,8 @@ export async function expectNoNoticeFor(ms = 4000) {
 
 When('the player opens the Google sign-in from the home screen and dismisses it', async () => {
   await home().waitUntilLoaded()
-  await openAndDismissGoogleSheet(HOME_GOOGLE)
+  await openLoginDialogFromHome()
+  await openAndDismissGoogleSheet(LOGIN_DIALOG.confirm)
 })
 
 Then('the guest home screen is unchanged with no notice', async () => {
@@ -253,7 +277,7 @@ Then('the guest home screen is unchanged with no notice', async () => {
   await expectNoNoticeFor()
   expect(await home().guestText()).toBe('Jogando como convidado')
   expect(await home().textOf(HOME.points)).toBe('0 pts')
-  expect(await home().labelOf(HOME_GOOGLE)).toBe('Entrar com Google')
+  expect(await home().labelOf(HOME_LOGIN)).toBe('Entrar')
 })
 
 Then('the app logged the Google sheet cancel', async () => {
@@ -325,7 +349,8 @@ Then('the settings screen shows the new nickname', async function () {
   // label and assert the last value read, never a second read (`R-WAIT`, §3.5).
   let shown = ''
   await driver.waitUntil(async () => {
-    shown = await settings.labelOf(SETTINGS_NICKNAME.text).catch(() => shown)
+    // The tagged node is the TextView itself: read its text, no scan of every TextView on the screen.
+    shown = await settings.textOf(SETTINGS_NICKNAME.text).catch(() => shown)
     return shown === this.nickname
   }, { timeout: 10000, interval: 500 }).catch(() => {})
   expect(shown).toBe(this.nickname)
@@ -333,7 +358,16 @@ Then('the settings screen shows the new nickname', async function () {
 
 Then('the home screen says the player plays with the new nickname', async function () {
   await home().waitUntilLoaded()
-  expect(await home().labelOf('home_text_nickname')).toBe(`Jogando como ${this.nickname}`)
+  // Home recomposes while it reloads (stale TextView on a direct read, 2026-12-18): poll the label and assert
+  // the last value read (`R-WAIT`).
+  const expected = `Jogando como ${this.nickname}`
+  let shown = ''
+  await driver.waitUntil(async () => {
+    // The tagged node is the TextView itself: read its text, no scan of every TextView on Home.
+    shown = await home().textOf('home_text_nickname').catch(() => shown)
+    return shown === expected
+  }, { timeout: 10000, interval: 500 }).catch(() => {})
+  expect(shown).toBe(expected)
   expect(await home().count('home_button_nickname')).toBe(0)
 })
 
@@ -343,13 +377,14 @@ Then('the home screen says the player plays with the new nickname', async functi
 // (dump 2026-12-14). The first account row is the device's Google account — never an email in the suite.
 const GOOGLE_ACCOUNT_ROW = 'id=com.google.android.gms:id/account_name'
 
-When('the guest with 0 points signs in with the device\'s Google account from the home screen', async () => {
+When('the guest with 0 points signs in with the device\'s Google account from the home screen', async function () {
+  this.accountProvider = 'google'
   await home().waitUntilLoaded()
   expect(await home().textOf(HOME.points)).toBe('0 pts')
-  await home().scrollUntilVisible(HOME_GOOGLE)
-  await home().tap(HOME_GOOGLE)
+  await openLoginDialogFromHome()
+  await home().tap(LOGIN_DIALOG.confirm)
   await driver.waitUntil(async () => (await driver.getCurrentPackage()) === GOOGLE_SHEET_PACKAGE, {
-    timeout: 20000, interval: 500, timeoutMsg: `Google sheet (${GOOGLE_SHEET_PACKAGE}) not in front 20000ms after tapping ${HOME_GOOGLE}`,
+    timeout: 20000, interval: 500, timeoutMsg: `Google sheet (${GOOGLE_SHEET_PACKAGE}) not in front 20000ms after tapping ${LOGIN_DIALOG.confirm}`,
   })
   const account = await driver.$(GOOGLE_ACCOUNT_ROW)
   await account.waitForDisplayed({ timeout: 15000 })
@@ -368,7 +403,7 @@ Then('the home screen has no Google button', async () => {
   await home().waitUntilLoaded()
   await home().scrollToEnd()
   expect(await home().count(HOME.pointsButton)).toBe(1) // sentinel: the lower part of Home is in the tree
-  expect(await home().count(HOME_GOOGLE)).toBe(0)
+  expect(await home().count(HOME_LOGIN)).toBe(0)
   expect(await home().count(HOME.guest)).toBe(0)
 })
 
@@ -386,4 +421,200 @@ When('the player submits a free ordinary nickname with dots', async function () 
   this.nickname = `qa.ana.paula.${Date.now().toString(36).slice(-3)}`
   await dialog().submit(this.nickname)
   console.log(`4.12 ordinary nickname submitted: ${this.nickname}`)
+})
+
+// ---- 4.13 / 4.14 Email accounts, guest UI and local errors (T-018 item 1)
+
+// Intentionally invalid input (`[R-POM]` exception): never a real address.
+const INVALID_EMAIL = 'nao-e-um-email'
+const SHORT_PASSWORD = '1234567' // 7 digits: too short and missing the other classes
+// Well-formed address on the RFC 2606 reserved domain (never a real mailbox); the short password stops the
+// form locally, so nothing is sent to the server.
+const WELL_FORMED_EMAIL = ['qa.forma', 'example.com'].join('@')
+const LOGIN_EMAIL = 'login_button_email'
+const SETTINGS_EMAIL = 'settings_button_email'
+const email = () => new EmailPage(driver)
+
+Then('the login dialog offers Google, email and not now', async () => {
+  const page = new BasePage(driver)
+  // 0.7.0.1: the body no longer names Google (email accounts exist too).
+  expect(await page.textOf(LOGIN_DIALOG.body)).toBe('Com uma conta seu progresso fica salvo e você entra no ranking com um apelido. Seu nome nunca aparece.')
+  expect(await page.labelOf(LOGIN_DIALOG.confirm)).toBe('Entrar com Google')
+  expect(await page.labelOf(LOGIN_EMAIL)).toBe('Entrar com email')
+  expect(await page.labelOf(LOGIN_DIALOG.cancel)).toBe('Agora não')
+  // Order: Google, then email, then "Agora não".
+  const [g, e, c] = await Promise.all([LOGIN_DIALOG.confirm, LOGIN_EMAIL, LOGIN_DIALOG.cancel]
+    .map(async (tag) => (await driver.$(BasePage.selector(tag))).getLocation('y')))
+  expect(g).toBeLessThan(e)
+  expect(e).toBeLessThan(c)
+})
+
+When('the guest chooses to sign in with email', async () => {
+  await new BasePage(driver).tap(LOGIN_EMAIL)
+  await email().waitUntilLoaded()
+})
+
+Then('the email screen opens on the create account tab with the password hidden', async () => {
+  expect(await email().textOf(EMAIL.title)).toBe('Entrar com email')
+  expect(await email().selected(EMAIL.tabCreate)).toBe(true)
+  expect(await email().selected(EMAIL.tabSignin)).toBe(false)
+  expect(await email().labelOf(EMAIL.create)).toBe('Criar conta')
+  // Password rule since 0.7.0.2 (`T-018` update): length + upper, lower, digit and symbol.
+  expect(await email().textOf(EMAIL.passwordSupport)).toBe('Mínimo de 8, com maiúscula, minúscula, número e símbolo')
+  expect(await email().count(EMAIL.addressError)).toBe(0)
+  expect(await email().count(EMAIL.passwordError)).toBe(0)
+  expect(await email().passwordHidden()).toBe(true)
+})
+
+When('the guest shows the password', async () => {
+  await email().type(EMAIL.password, SHORT_PASSWORD)
+  await email().hideKeyboardIfShown()
+  await email().tap(EMAIL.passwordToggle)
+})
+
+Then('the password is visible', async () => {
+  await driver.waitUntil(async () => !(await email().passwordHidden()), {
+    timeout: 5000, interval: 250, timeoutMsg: 'the password stayed hidden after the eye toggle',
+  })
+  expect(await email().textOf(EMAIL.password)).toBe(SHORT_PASSWORD)
+})
+
+When('the guest tries to create an account with an invalid email and a short password', async () => {
+  await email().type(EMAIL.address, INVALID_EMAIL)
+  await email().hideKeyboardIfShown()
+  await email().scrollUntilVisible(EMAIL.create)
+  await email().tap(EMAIL.create)
+})
+
+// The form shows one field error at a time (app `EmailScreen`: a single `fieldError`), email first.
+Then('the email screen shows only the invalid email error', async () => {
+  await email().scrollUntilVisible(EMAIL.addressError)
+  expect(await email().textOf(EMAIL.addressError)).toBe('Digite um email válido.')
+  expect(await email().count(EMAIL.passwordError)).toBe(0)
+  expect(await email().count('email_card_code')).toBe(0)
+})
+
+When('the guest fixes the email and tries again with the short password', async () => {
+  const field = await email().waitForVisible(EMAIL.address)
+  await field.click()
+  await field.clearValue()
+  await field.setValue(WELL_FORMED_EMAIL)
+  await email().hideKeyboardIfShown()
+  await email().scrollUntilVisible(EMAIL.create)
+  await email().tap(EMAIL.create)
+})
+
+Then('the email screen shows only the short password error', async () => {
+  await email().scrollUntilVisible(EMAIL.passwordError)
+  expect(await email().textOf(EMAIL.passwordError)).toBe('Use 8 ou mais caracteres, com maiúscula, minúscula, número e símbolo (como ! @ #).')
+  expect(await email().count(EMAIL.addressError)).toBe(0)
+  // Local check only: still on the form, no code step.
+  expect(await email().count('email_card_code')).toBe(0)
+})
+
+When('the guest goes back from the email screen', async () => {
+  await email().hideKeyboardIfShown()
+  await email().tap(EMAIL.back)
+  await email().waitForGone(EMAIL.title)
+  await dismissAutofillSave()
+})
+
+// Leaving a filled email + password form makes the device's autofill service (Samsung Pass on the A25)
+// offer to save them: system UI over the app, no app tag. Decline it ("Cancelar"), never "never for this
+// app", so the device state stays as it was.
+async function dismissAutofillSave() {
+  const no = await driver.$('id=android:id/autofill_save_no')
+  if (await no.waitForDisplayed({ timeout: 3000 }).catch(() => false)) {
+    await no.click()
+    await no.waitForDisplayed({ timeout: 5000, reverse: true })
+  }
+}
+
+Then('the settings screen offers the email sign-in under Google', async () => {
+  const settings = new SettingsPage(driver)
+  await settings.scrollUntilVisible(SETTINGS_EMAIL)
+  expect(await settings.labelOf(SETTINGS.google)).toBe('Entrar com Google')
+  expect(await settings.labelOf(SETTINGS_EMAIL)).toBe('Entrar com email')
+  const [g, e] = await Promise.all([SETTINGS.google, SETTINGS_EMAIL]
+    .map(async (tag) => (await driver.$(BasePage.selector(tag))).getLocation('y')))
+  expect(g).toBeLessThan(e)
+})
+
+When('the guest opens the email sign-in from the settings screen', async () => {
+  await new SettingsPage(driver).tap(SETTINGS_EMAIL)
+  await email().waitUntilLoaded()
+})
+
+// ---- 4.15 / 4.16 One free nickname change, then paid (T-020, app R5-05, db F-011 / S-005)
+
+Given('the QA account has no free nickname change left', async () => {
+  expect(await QaAccountService.setNicknameChanges(0)).toBe(0)
+})
+
+Then('the nickname dialog announces the free change', async () => {
+  expect(await dialog().textOf(NICKNAME.freeChange)).toBe('Esta é sua troca grátis. Depois dela, trocar de apelido é pago.')
+  expect(await dialog().count(NICKNAME_PAID.dialog)).toBe(0)
+})
+
+// Remembers the name shown before the tap (4.16 has not saved one in this run) to assert it is kept.
+When('the player opens the nickname change from the settings screen with no free change left', async function () {
+  const settings = new SettingsPage(driver)
+  await settings.waitUntilLoaded()
+  if (!this.nickname) this.nickname = await settings.labelOf(SETTINGS_NICKNAME.text)
+  await settings.tap(SETTINGS_NICKNAME.button)
+  await settings.waitForVisible(NICKNAME_PAID.title, 15000)
+})
+
+Then('the paid nickname dialog explains the change is paid', async () => {
+  const page = new BasePage(driver)
+  expect(await page.textOf(NICKNAME_PAID.title)).toBe('Trocar de apelido é pago')
+  expect(await page.textOf(NICKNAME_PAID.body)).toBe('Você já usou sua troca grátis. Para trocar de novo, compre uma troca na loja do Google Play.')
+  expect(await page.labelOf(NICKNAME_PAID.confirm)).toBe('Ver na loja')
+  expect(await page.labelOf(NICKNAME_PAID.cancel)).toBe('Agora não')
+  // No field to type a new name (the paid dialog replaces it) and no price anywhere.
+  expect(await page.count(NICKNAME.field)).toBe(0)
+})
+
+// Idle wait off from the tap on: the 3.5 s info notice follows the dialog's close (same as `submit`); the
+// notice step turns it back on after reading.
+When('the player chooses to see the store', async () => {
+  await driver.updateSettings({ waitForIdleTimeout: 0 })
+  await new BasePage(driver).tap(NICKNAME_PAID.confirm)
+})
+
+Then('the paid change coming soon notice is shown', async () => {
+  expect(await noticeText('notice_info')).toBe('A troca paga chega com a versão da loja.')
+  expect(await new BasePage(driver).count(NICKNAME_PAID.dialog)).toBe(0)
+})
+
+When('the player chooses not now in the paid nickname dialog', async () => {
+  await new BasePage(driver).tap(NICKNAME_PAID.cancel)
+})
+
+Then('the paid nickname dialog is closed and the nickname is unchanged', async function () {
+  const settings = new SettingsPage(driver)
+  await settings.waitForGone(NICKNAME_PAID.title)
+  await expectNoNoticeFor()
+  expect(await settings.labelOf(SETTINGS_NICKNAME.text)).toBe(this.nickname)
+})
+
+// ---- 4.17 First nickname choice (T-020 item 3; db S-006 `qa_clear_nickname`)
+
+const HOME_NICKNAME_BUTTON = 'home_button_nickname'
+
+Given('the QA account has no nickname', async () => {
+  await QaAccountService.clearNickname()
+})
+
+When('the player opens the first nickname choice from the home screen', async () => {
+  await home().scrollUntilVisible(HOME_NICKNAME_BUTTON)
+  expect(await home().labelOf(HOME_NICKNAME_BUTTON)).toBe('Escolha seu apelido')
+  await home().tap(HOME_NICKNAME_BUTTON)
+  await dialog().waitUntilOpen()
+})
+
+Then('the nickname dialog asks for a first nickname without the free change note', async () => {
+  expect(await dialog().textOf(NICKNAME.title)).toBe('Escolha seu apelido')
+  expect(await dialog().count(NICKNAME.freeChange)).toBe(0)
+  expect(await dialog().count(NICKNAME_PAID.dialog)).toBe(0)
 })

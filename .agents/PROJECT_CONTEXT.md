@@ -21,13 +21,13 @@ End-to-end Appium suite of the Android hangman game `app-jogo-forca`, against th
 |---|---|---|---|
 | `1.home.feature` | 1 | Home (guest) | |
 | `2.game.feature` | 7 | Game, hints, loss, resume (back, app kill) | win/score/level up wait for `S-001` |
-| `3.levels.feature` | 1 | Points and levels | |
-| `4.account.feature` | 12 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, nickname filter, Google sign-in | `T-003`…`T-008`, `T-015`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
-| `5.daily.feature` | 8 | Word of the day: card available / in progress / done, daily game badge, lost and won daily Result, guest lock, streak (0, seeded 2 → day-3 bonus), one `daily_status` per Home return | `T-009`, `T-010`, `T-013`; QA word PORTA-RETRATO + `qa_seed_streak` (db `S-003`) |
-| `6.ranking.feature` | 4 | Ranking: daily/weekly/overall with own row, quick tab switching, rotation, guest login dialog | `T-007`, `T-008`, `T-013` |
-| `8.settings.feature` | 4 | Settings: dark mode, guest account section, Google sheet cancel, app version (T-005, T-006, T-008) | |
+| `3.levels.feature` | 2 | Points and levels, scoring help (example and sections from the config) | `T-019` |
+| `4.account.feature` | 17 | dev QA login / QA guest (D-36), account UI and sign-out (T-004), nickname, nickname filter, Google sign-in, email screen guest UI and local errors, one free nickname change then paid, first nickname choice | `T-003`…`T-008`, `T-015`, `T-018`, `T-020`; needs `qa.*` in `env.local.json`; 4.8 `@offline` |
+| `5.daily.feature` | 11 | Word of the day: card available / in progress / done, daily game badge, lost and won daily Result, guest lock, streak (0, seeded 2 → day-3 bonus), one `daily_status` per Home return, daily reminder (`qa_notify` shown / skipped, notification opens Home), notification permission asked once | `T-009`, `T-010`, `T-013`, `T-016`; QA word PORTA-RETRATO + `qa_seed_streak` (db `S-003`) |
+| `6.ranking.feature` | 5 | Ranking: daily/weekly/monthly points with own row, quick tab switching, portrait when turned, guest login dialog, own history sheet | `T-007`, `T-008`, `T-013`, `T-021`, `T-024` |
+| `8.settings.feature` | 6 | Settings: dark mode, guest account section, Google sheet cancel, app version, daily reminder on/off (signed in) and no reminder for guests (T-005, T-006, T-008, T-016) | |
 | `7.offline.feature` | 7 | Offline screen (R1): launch, start a game; offline practice (R3-01): free hints, double-tap guard, win, loss, connection back | `@offline`; 7.3–7.6 turn the phone radios off (USB) |
-| **Total** | **44** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15; 7.7 on 2026-12-15; 4.12 on 2026-12-17) | run on the operator's phone (USB) |
+| **Total** | **56** | all signed off by the operator (9 on 2026-12-12; 2.7, 7.2 on 2026-12-13; 4.1–4.11, 5.1–5.5, 6.1–6.3, 8.1–8.4 on 2026-12-14; 5.6–5.8, 6.4, 7.3–7.6 and the `T-010`/`T-013` changes to 5.1, 5.3–5.5 on 2026-12-15; 7.7 on 2026-12-15; 4.12 on 2026-12-17; 5.9–5.11, 8.5, 8.6, 4.13, 4.14, 3.2, 4.15–4.17, 6.5 on 2026-12-18) | run on the operator's phone (USB) |
 
 ---
 
@@ -79,11 +79,11 @@ appium-jogo-forca/
 |---|---|---|---|
 | `1.home.feature` · 1.1 | 1 | Home | Home (§10.1) · `HomePage.js` |
 | `2.game.feature` · 2.1–2.7 | 7 | Game | Game + hint dialog (§10.5), Result (§10.6) · `GamePage.js`, `ResultPage.js` |
-| `3.levels.feature` · 3.1 | 1 | Points and levels | Points (§10.2) · `PointsPage.js` |
-| `4.account.feature` · 4.1–4.12 | 12 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI) · `QaAccountService.js`, `NicknameDialog.js` · `T-003`, `T-004`, `T-007`, `T-008` |
-| `5.daily.feature` · 5.1–5.8 | 8 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12), Settings (§10.9) · `DailyCard.js`, `QaAccountService.dailyStatus`/`seedStreak`, app log `files/forca.log` · `T-009`, `T-010`, `T-013` |
-| `6.ranking.feature` · 6.1–6.4 | 4 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008`, `T-013` |
-| `8.settings.feature` · 8.1–8.4 | 4 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008` |
+| `3.levels.feature` · 3.1–3.2 | 2 | Points and levels | Points (§10.2), scoring help (§10.14) · `PointsPage.js`, `ScoringHelpPage.js` · `T-019` |
+| `4.account.feature` · 4.1–4.17 | 17 | Account | Home (§10.1), Points (§10.2), Game (§10.5), notice (§10.4), logout dialog (§10.8), Settings (§10.9), nickname dialog (§10.10), Google sheet (system UI), email screen (§10.13) · `QaAccountService.js`, `NicknameDialog.js`, `EmailPage.js` · `T-003`, `T-004`, `T-007`, `T-008`, `T-018`, `T-020`; db `qa_set_nickname_changes` (S-005), `qa_clear_nickname` (S-006) |
+| `5.daily.feature` · 5.1–5.11 | 11 | Word of the day | Home card (§10.1), Game badge (§10.5), daily Result (§10.6), Ranking (§10.11), login dialog (§10.12), Settings (§10.9) · `DailyCard.js`, `QaAccountService.dailyStatus`/`seedStreak`, app log `files/forca.log`, notification shade, permission prompt (system UI) · `T-009`, `T-010`, `T-013`, `T-016` |
+| `6.ranking.feature` · 6.1–6.5 | 5 | Ranking | Home (§10.1), Ranking (§10.11), login dialog (§10.12) · `RankingPage.js`, `QaAccountService.js` · `T-007`, `T-008`, `T-013` |
+| `8.settings.feature` · 8.1–8.6 | 6 | Settings | Settings (§10.9) · `SettingsPage.js` · `T-005`, `T-006`, `T-008`, `T-016` |
 | `7.offline.feature` · 7.1–7.7 | 7 | Offline | Offline (§10.3), Game (§10.5), practice Result (§10.6) · `OfflinePage.js`, `practicePack.js` (pack read from the APK) · `T-001`, `T-011`, `T-012`, `T-014` |
 
 ### 6.1 `1.home.feature` — Home
@@ -106,6 +106,7 @@ appium-jogo-forca/
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
 | 3.1 | 5 | A new guest sees every level with the first one current and how to earn points | — | card + "0 palavras acertadas"; per level badge, "Nível N · M pts", mix (+ "dicas mais vagas" when `max_hints` drops), Atual/Bloqueado; "Como ganhar pontos" from `game_rules`/`difficulty_points`; back → Home |
+| 3.2 | 15 | The points screen opens the scoring help with a worked example from the game rules | — | `points_button_help` (icon description "Como funciona a pontuação") → help: title, back "Voltar para pontos"; example (medium, 2 errors, 1 hint) = base + min(left × error_bonus, max_error_bonus) − hint_cost, floored at min_solved_points, read from `content-desc`; 9 cards in order, titles + config-driven bodies (word, chances, daily ×multiplier, streak milestones, lost, practice); `help_button_back` and system back → Points (`T-019`) |
 
 ### 6.4 `7.offline.feature` — Offline
 | # | L: | Scenario | Tags | What it validates |
@@ -133,6 +134,11 @@ appium-jogo-forca/
 | 4.10 | 81 | Choosing a nickname rejects an invalid and a taken name and saves a free one | — | QA login → Settings nickname → `ab` → format error; `kal_9` → taken error; `qa_teste_<6>` → "Apelido salvo.", Settings and Home footer show it (`T-007`, `T-008`) |
 | 4.11 | 98 | A guest with no points signs in with the device's Google account | — | guest 0 pts → `home_button_google` → first account of the sheet (`com.google.android.gms:id/account_name`) → "Conta conectada."; Home scrolled to the end has no Google button nor guest footer; Settings shows the account (`T-008` item 4, no D-34) |
 | 4.12 | 107 | The nickname filter refuses disguised blocked words and accepts an ordinary name with dots | — | QA login → Settings nickname → `p0rr4`, `porrrra`, `p.o.r.r.a` → "Esse apelido não é permitido. Escolha outro.", dialog open; `qa.ana.paula.<3>` → "Apelido salvo.", Settings shows it (`T-015`, db `F-010`) |
+| 4.13 | 124 | A guest opens the email screen from the login dialog and gets the local form errors | — | guest daily card → login dialog: body "Com uma conta…", Google above "Entrar com email" above "Agora não" → email screen: title "Entrar com email", Criar conta tab selected, "Mínimo de 8 caracteres", eye "Mostrar senha" → "Ocultar senha" (text shown); bad email → only "Digite um email válido."; well-formed `example.com` address + 7-char password → only "A senha precisa ter pelo menos 8 caracteres.", no code step; back (Samsung Pass save offer declined) → guest Home unchanged, no notice (`T-018` item 1) |
+| 4.14 | 139 | A guest opens the email screen from the settings screen and goes back | — | guest Settings: `settings_button_email` "Entrar com email" under Google → email screen on Criar conta, password hidden → back → guest account section, no notice (`T-018` item 1) |
+| 4.15 | 149 | The free nickname change is announced, spent on a new name and then the change is paid | — | QA reset (1 change) → Settings nickname: note "Esta é sua troca grátis. Depois dela, trocar de apelido é pago." → free name → "Apelido salvo." + row → again: `nickname_paid_*` "Trocar de apelido é pago", body, "Ver na loja", "Agora não", no field → "Ver na loja" → info "A troca paga chega com a versão da loja.", name kept (`T-020` item 1–2) |
+| 4.16 | 165 | With no free change left the nickname change opens the paid dialog and not now keeps the name | — | `qa_set_nickname_changes(0)` → Settings nickname → paid dialog → "Agora não" → closed, no notice, same name (`T-020` item 2) |
+| 4.17 | 176 | The first nickname choice from the home screen shows no free change note and saves the name | — | `qa_clear_nickname` → Home `home_button_nickname` "Escolha seu apelido" → dialog title "Escolha seu apelido", no note, no paid dialog → free name → "Apelido salvo." → Home "Jogando como <name>" (`T-020` item 3) |
 
 ### 6.3b `8.settings.feature` — Settings
 | # | L: | Scenario | Tags | What it validates |
@@ -141,6 +147,8 @@ appium-jogo-forca/
 | 8.2 | 12 | Turning dark mode on applies at once and survives an app restart | — | row toggles on → kill + relaunch → still on → off; state read on `settings_row_dark` (`A-002`); screenshots saved as evidence |
 | 8.3 | 22 | Dismissing the Google sheet from the settings screen keeps the guest and logs the cancel | — | `settings_button_google` → sheet → BACK → no notice, guest section kept; same logcat line (`T-006`) |
 | 8.4 | 29 | The settings screen shows the installed app version in four parts | — | `settings_text_version` = "Salve o Boneco · versão <installed versionName>", `versionName` MAJOR.MINOR.PATCH.BUILD (`T-008` item 2) |
+| 8.5 | 35 | A signed-in player turns the word of the day reminder off and on and the choice survives a restart | — | QA login → Settings: "NOTIFICAÇÕES" between Aparência and Conta, `settings_row_notify` checkable + checked, "Avisar da palavra do dia", hint `settings_text_notify_hint` "Todo dia às 9h, se você ainda não jogou"; toggle → unchecked + "Desligado"; kill + relaunch → still off; toggle back on (`T-016` item 1) |
+| 8.6 | 48 | A guest sees no reminder section on the settings screen | — | guest Settings scrolled to the version line: no `settings_*notify*` tag (`T-016` item 2) |
 
 ### 6.3d `5.daily.feature` — Word of the day
 | # | L: | Scenario | Tags | What it validates |
@@ -153,14 +161,18 @@ appium-jogo-forca/
 | 5.6 | 57 | Coming back to the home screen reads the word of the day once | — | QA → Settings → back → `files/forca.log` has exactly 1 `rpc daily_status` after the last `event screen Home` (`T-010`) |
 | 5.7 | 66 | An account with a 2-day streak sees it and the next bonus on the word of the day card | — | reset 0 pts + nickname + `qa_seed_streak(2)` → card "Sequência de 2 dias", "Acerte hoje e ganhe +B no 3º dia." (B from `daily_status`), "Jogar agora" (`T-013`) |
 | 5.8 | 72 | Winning the word of the day on the third day adds the streak bonus to the total | — | same setup → win PORTA-RETRATO → daily Result "Acertou!", "×2", "Sequência de 3 dias" · "+10", total = `daily_status.points` = (base + bonus) × 2 + 10, "Próximo bônus aos 7 dias: +B…" → Home: done card "PORTA-RETRATO · +N pts…", streak 3, no next line, "Nº" (`T-013`) |
+| 5.9 | 83 | The reminder check notifies a signed-in player who has not played the word of the day and the notification opens home | — | QA, daily available, permission granted → `qa_notify=true` → log `reminder shown daily`; shade has "Palavra do dia" + "A palavra do dia já está esperando por você."; tap → Home (`T-016` item 3) |
+| 5.10 | 94 | The reminder check skips a player who already finished the word of the day | — | QA loses the daily → `qa_notify=true` → log `reminder skipped played`; no app `NotificationRecord` in `dumpsys notification` during a 3 s window (`T-016` item 4) |
+| 5.11 | 105 | The notification permission is asked once, back home after the first finished word of the day | `@notify_prompt` | permission revoked + flags cleared → QA loses the daily → Home: system prompt (`permissioncontroller`) → allow → granted; reopen the done daily and back → no prompt in a 5 s window (`T-016` item 5) |
 
 ### 6.3c `6.ranking.feature` — Ranking
 | # | L: | Scenario | Tags | What it validates |
 |---|---|---|---|---|
-| 6.1 | 5 | A signed-in account sees the daily and the overall ranking with its own row | — | QA 99 pts + `qa_teste_<6>` → Ranking: title, daily tab selected, caption, rows XOR empty text (server `get_ranking`), own row "Você ainda não pontuou hoje"; overall: own position, "<name> (você)", "99 pts" (`T-007`) |
-| 6.2 | 14 | Switching the ranking tabs quickly ends on the last tab tapped with its content | — | quick daily/overall taps ending on overall → overall own row loaded, no endless loading (`T-007`) |
-| 6.3 | 22 | A guest opening the ranking gets the login dialog and can dismiss it | — | guest → "Ver ranking" → `login_dialog`; cancel → closed, no Ranking, guest footer (scrolled into view, `T-009` Home scrolls) (`T-007`) |
-| 6.4 | 29 | The weekly ranking sits between the daily and the overall tabs and survives a rotation | — | QA reset → Ranking: Diário < Semanal < Geral; Semanal: caption, rows XOR "Ninguém pontuou nesta semana ainda." (`get_ranking('weekly')`), own row "Você ainda não pontuou nesta semana."; landscape and back keeps Semanal (`T-013`) |
+| 6.1 | 6 | A signed-in account sees the daily and the monthly ranking with its own row | — | QA 99 pts + `qa_teste_<6>` + `qa_seed_streak(2)` → Ranking: title, Diário selected, caption (Brasília time), first row "N pts" from `get_ranking` or empty text, own row "Você ainda não pontuou hoje"; Mensal: caption with the month, own row position / "<nick> (você)" / "N pts" (pt-BR thousands) from the db (`T-021`) |
+| 6.2 | 15 | Switching the ranking tabs quickly ends on the last tab tapped with its content | — | quick Mensal/Diário/Semanal taps ending on Mensal → own row loaded, no endless loading |
+| 6.3 | 23 | A guest opening the ranking gets the login dialog and can dismiss it | — | guest → "Ver ranking" → `login_dialog`; cancel → closed, no Ranking, guest footer |
+| 6.4 | 30 | The weekly ranking sits between the daily and the monthly tabs and stays put when the phone is turned | — | Diário < Semanal < Mensal, no `ranking_tab_overall`; Semanal: caption, own row ranked from the db; system rotation forced to landscape (`user_rotation`, restored) → app window stays portrait (D-53, `T-024`), Semanal still selected |
+| 6.5 | 42 | The own history sheet of each tab matches the closed periods of the account | — | "Meu histórico" → sheet "Meu histórico · Diário" / "· Mensal": `ranking_history` empty → "Ainda não há histórico aqui…", no best card; else caption, best card, row 1 `content-desc` ", Nº, N pts" (`T-021` item 2) |
 
 ## 7. Error categories
 | Category | Meaning | First step |
@@ -188,6 +200,7 @@ appium-jogo-forca/
 | R1 win → Result score breakdown, Level up screen | — | pending: reachable since `T-003` (QA login + `qa_reset_player`, fixed words `S-001`); no request yet |
 | R1 accented reveal (C → Ç), hint limit L4–L5 | — | pending: reachable via the QA account like the win |
 | R1 points and levels | 3.1 | covered |
+| R5-04 scoring help: "?" on Points, worked example and 9 sections from the config, back and system back | 3.2 | covered |
 | R1 guest session | 1.1 (fresh guest each scenario) | covered |
 | R1 no-connection screen + retry (launch; starting a game) | 7.1, 7.2 | covered |
 | dev QA login / QA guest / failed QA login (D-36) | 4.1–4.4 | covered |
@@ -197,10 +210,18 @@ appium-jogo-forca/
 | R2 Google link with guest points, D-34 discard dialog | — | manual (operator decision, `T-008` item 4): deterministic guest points not available |
 | R2 nickname (rules, taken, saved, Home footer) | 4.10 | covered |
 | R5 nickname filter (digit spellings, repeated letters, dotted; ordinary name saves) | 4.12 | covered |
+| R5-03 email accounts, guest UI: "Entrar com email" in the login dialog and guest Settings, screen opens on Criar conta, eye toggle, local errors (bad email, password < 8), back | 4.13, 4.14 | covered |
+| R5-05 nickname limit: free change note, spent on a new name, paid dialog ("Ver na loja" notice / "Agora não"), first choice without the note | 4.15–4.17 | covered |
+| R5-03 email accounts: create + code, sign in, forgot password, address taken | — | open: waits for db `S-004` (`T-018` (2)–(5)) |
 | R2 Google sign-in of a guest with 0 pts | 4.11 | covered |
 | R2 rankings (daily/overall, own row, tab switching, guest login dialog) | 6.1–6.3 | covered |
-| R4 weekly ranking (tab order, caption, own row without points, rotation) | 6.4 | covered; `RankingRoute(tab="weekly")` entry: no screen passes it |
+| R4 weekly ranking (tab order, caption, own row) | 6.4 | covered; `RankingRoute(tab="weekly")` entry: no screen passes it |
+| R5-06 rankings Diário · Semanal · Mensal ("N pts", captions in Brasília time, own row ranked), "Meu histórico" sheet | 6.1, 6.2, 6.4, 6.5 | covered; turn card (`ranking_turn_*`) open: first closed period is the daily of 2026-12-18, check from 2026-12-19 |
+| R5 portrait only on phones (D-53) | 6.4 | covered |
+| R5-07 monthly level ("N pts no mês", `points_text_total`, help copy, turn-card level line) | — | open: active only from `game_rules.monthly_level_from` (2027-01-01 on `dev`); before it, unchanged (1.x/3.x regression green, `T-023` (1)) |
 | R2 app version in Settings | 8.4 | covered |
+| R5 daily reminder: Settings row on/off kept across restarts (signed in), none for guests | 8.5, 8.6 | covered |
+| R5 daily reminder: 9:00 check shown / skipped when played, notification opens Home; permission asked once after the first daily | 5.9–5.11 | covered |
 | R2 word of the day: card states, daily game, lost Result, guest lock | 5.1–5.5 | covered |
 | R2-05 daily polish: done card opens the Result without the board, one `daily_status` per Home return, locked card border | 5.4–5.6 | covered (border by eye on the attached screenshot) |
 | R4 streak: absent at 0, seeded 2 → card next bonus, day-3 win +10 inside the total | 5.1, 5.3, 5.5, 5.7, 5.8 | covered via db `S-003`; milestones 7/15/30/60 by the db's pgTAP |

@@ -4,7 +4,7 @@ import { GamePage, GAME, HINT_DIALOG } from '../pages/GamePage.js'
 import { HomePage, HOME } from '../pages/HomePage.js'
 import { ResultPage, RESULT } from '../pages/ResultPage.js'
 import { SupabaseService } from '../services/SupabaseService.js'
-import { launchApp, waitForStartScreen } from '../support/appLifecycle.js'
+import { launchApp, waitForStartScreen, killApp } from '../support/appLifecycle.js'
 import { loadEnv } from '../support/loadEnv.js'
 
 const env = loadEnv()
@@ -201,9 +201,9 @@ Then('the same game is resumed with its category, word and errors left', async f
 // ---- 2.7 Killing the app mid-game and playing again resumes the same game
 
 When('the app is killed and reopened and the player plays again', async () => {
-  // terminateApp kills the process without clearing storage: the guest session survives, the game lives
+  // killApp (am force-stop) kills the process without clearing storage: the guest session survives, the game lives
   // on the server (D-18).
-  await driver.execute('mobile: terminateApp', { appId: env.app.appPackage })
+  await killApp(driver)
   await launchApp(driver)
   expect(await waitForStartScreen(driver)).toBe('home_text_title')
   const home = new HomePage(driver)
